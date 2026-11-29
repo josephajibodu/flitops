@@ -149,6 +149,7 @@ Key testing approaches:
 - HTTP mocking for provider APIs
 - SSH mocking for server commands
 - Event/Job assertions for async operations
+- Lazy loading throws outside production, so a relation used without `with()` (an N+1 query) fails in tests and local work instead of slipping through
 
 ## 🚀 Getting Started
 
