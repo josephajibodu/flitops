@@ -171,9 +171,10 @@ composer dev  # Runs PHP + Vite + Reverb + Horizon + Scheduler + Terminal gatewa
 ```
 app/
 ├── Actions/           # Single-purpose action classes
+├── Concerns/          # Shared traits (shell and MySQL quoting, validation rules)
 ├── Contracts/         # Interfaces (ProviderContract)
 ├── Data/              # DTOs (Spatie Laravel Data)
-├── Enums/             # Status enums
+├── Enums/             # Statuses plus PHP versions, web servers, database types
 ├── Events/            # Broadcast events
 ├── Http/Controllers/  # Thin controllers
 ├── Jobs/              # Queue jobs
