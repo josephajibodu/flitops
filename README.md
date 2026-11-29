@@ -123,6 +123,10 @@ See **[PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md)** for what must be comp
 - SSH private keys never exposed in API responses
 - Provider API tokens validated before storage
 - Webhook signatures verified (GitHub/GitLab)
+- Webhook secrets are unique per site, and the webhook URL allows 60 calls a minute per caller
+- Team invitations are joined only by pressing Join (a verified email is required), never just by opening the link
+- Live-update (broadcast) channels use the same view policies as the pages they belong to
+- Cloud provider calls retry only safe reads, so a timed-out create never makes a second server
 - Rate limiting on deployments
 - CSRF protection via Inertia
 - Authorization policies on all resources
