@@ -26,7 +26,7 @@ See **[PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md)** for what must be comp
 ### Included in MVP ✅
 
 - **Server Provisioning** - Create servers on DigitalOcean, Hetzner, Vultr
-- **Stack Installation** - Nginx, PHP 8.3, MySQL/PostgreSQL, Redis, Node.js
+- **Stack Installation** - Nginx or Caddy, PHP 8.1 to 8.6, MySQL/MariaDB/PostgreSQL, Redis, Node.js
 - **SSH Key Management** - Add, sync, and revoke SSH keys across servers
 - **Site Management** - Create Nginx sites with domain configuration
 - **Git Integration** - Clone from GitHub/GitLab with deploy keys
