@@ -26,7 +26,7 @@ See **[PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md)** for what must be comp
 ### Included in MVP ✅
 
 - **Server Provisioning** - Create servers on DigitalOcean, Hetzner, Vultr
-- **Stack Installation** - Nginx, PHP 8.3, MySQL/PostgreSQL, Redis, Node.js
+- **Stack Installation** - Nginx or Caddy, PHP 8.1 to 8.6, MySQL/MariaDB/PostgreSQL, Redis, Node.js
 - **SSH Key Management** - Add, sync, and revoke SSH keys across servers
 - **Site Management** - Create Nginx sites with domain configuration
 - **Git Integration** - Clone from GitHub/GitLab with deploy keys
@@ -123,6 +123,10 @@ See **[PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md)** for what must be comp
 - SSH private keys never exposed in API responses
 - Provider API tokens validated before storage
 - Webhook signatures verified (GitHub/GitLab)
+- Webhook secrets are unique per site, and the webhook URL allows 60 calls a minute per caller
+- Team invitations are joined only by pressing Join (a verified email is required), never just by opening the link
+- Live-update (broadcast) channels use the same view policies as the pages they belong to
+- Cloud provider calls retry only safe reads, so a timed-out create never makes a second server
 - Rate limiting on deployments
 - CSRF protection via Inertia
 - Authorization policies on all resources
@@ -145,6 +149,7 @@ Key testing approaches:
 - HTTP mocking for provider APIs
 - SSH mocking for server commands
 - Event/Job assertions for async operations
+- Lazy loading throws outside production, so a relation used without `with()` (an N+1 query) fails in tests and local work instead of slipping through
 
 ## 🚀 Getting Started
 
@@ -171,9 +176,10 @@ composer dev  # Runs PHP + Vite + Reverb + Horizon + Scheduler + Terminal gatewa
 ```
 app/
 ├── Actions/           # Single-purpose action classes
+├── Concerns/          # Shared traits (shell and MySQL quoting, validation rules)
 ├── Contracts/         # Interfaces (ProviderContract)
 ├── Data/              # DTOs (Spatie Laravel Data)
-├── Enums/             # Status enums
+├── Enums/             # Statuses plus PHP versions, web servers, database types
 ├── Events/            # Broadcast events
 ├── Http/Controllers/  # Thin controllers
 ├── Jobs/              # Queue jobs
