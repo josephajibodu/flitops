@@ -223,20 +223,21 @@ return [
         // Every supervisor sets `tries` itself — left unset, Horizon retries a
         // failing job forever (e.g. every queued broadcast while Reverb is
         // down) and never calls its failed() hook.
+        // Each PHP worker holds ~90MB whether busy or idle, so the quiet
+        // queues keep one worker and only start a second while jobs wait.
+        // Auto-balancing force-kills a busy worker `timeout` seconds after
+        // scaling it down, so each supervisor's timeout covers the longest
+        // job on its queues.
         'production' => [
-            'supervisor-broadcasts' => [
-                'connection' => 'redis',
-                'queue' => ['broadcasts'],
-                'balance' => 'simple',
-                'processes' => 2,
-                'tries' => 1,
-                'timeout' => 30,
-            ],
             'supervisor-provisioning' => [
                 'connection' => 'redis',
                 'queue' => ['provisioning'],
-                'balance' => 'simple',
-                'processes' => 2,
+                'balance' => 'auto',
+                'autoScalingStrategy' => 'time',
+                'minProcesses' => 1,
+                'maxProcesses' => 2,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
                 'tries' => 1,
                 'timeout' => 3600,
             ],
@@ -246,8 +247,12 @@ return [
             'supervisor-backups' => [
                 'connection' => 'redis',
                 'queue' => ['backups'],
-                'balance' => 'simple',
-                'processes' => 2,
+                'balance' => 'auto',
+                'autoScalingStrategy' => 'time',
+                'minProcesses' => 1,
+                'maxProcesses' => 2,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
                 'tries' => 1,
                 // Covers RunBackupJob/RestoreBackupJob's own timeout.
                 'timeout' => 3600,
@@ -255,14 +260,22 @@ return [
             'supervisor-deploy' => [
                 'connection' => 'redis',
                 'queue' => ['deploy'],
-                'balance' => 'simple',
-                'processes' => 2,
+                'balance' => 'auto',
+                'autoScalingStrategy' => 'time',
+                'minProcesses' => 1,
+                'maxProcesses' => 2,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
                 'tries' => 1,
                 'timeout' => 600,
             ],
+            // Broadcasts share this supervisor to save one: auto-balancing
+            // keeps at least one worker per queue, so UI updates never wait
+            // behind ssh jobs, and QueuesBroadcasts gives each broadcast its
+            // own 30s timeout so a stuck one can't hold a worker for 660s.
             'supervisor-ssh' => [
                 'connection' => 'redis',
-                'queue' => ['ssh', 'default'],
+                'queue' => ['broadcasts', 'ssh', 'default'],
                 'balance' => 'auto',
                 'autoScalingStrategy' => 'time',
                 'minProcesses' => 1,

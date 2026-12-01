@@ -1,6 +1,7 @@
 <?php
 
 use App\Concerns\QueuesBroadcasts;
+use Illuminate\Broadcasting\BroadcastEvent;
 use Illuminate\Support\Facades\File;
 use Laravel\Horizon\ProvisioningPlan;
 use Laravel\Horizon\SupervisorOptions;
@@ -104,6 +105,15 @@ it('stops every job before the queue hands it to a second worker', function () {
     foreach (jobTimeoutsAndQueues() as $class => $job) {
         expect($job['timeout'])->toBeLessThan($retryAfter, "{$class} outlives retry_after");
     }
+});
+
+it('stops a hung queued broadcast well before the ssh workers it shares would', function () {
+    $broadcastJob = new BroadcastEvent(new class
+    {
+        use QueuesBroadcasts;
+    });
+
+    expect($broadcastJob->timeout)->toBe(30);
 });
 
 it('never lets an auto-balanced supervisor kill a job that is still within its own timeout', function () {
