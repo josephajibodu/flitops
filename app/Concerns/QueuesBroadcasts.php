@@ -10,6 +10,13 @@ namespace App\Concerns;
  */
 trait QueuesBroadcasts
 {
+    /**
+     * Seconds the queued broadcast may run. The `broadcasts` queue shares
+     * workers whose own timeout fits ssh jobs (660s), so this keeps a hung
+     * Reverb call from holding one of them for that long.
+     */
+    public int $timeout = 30;
+
     public function broadcastQueue(): string
     {
         return 'broadcasts';
