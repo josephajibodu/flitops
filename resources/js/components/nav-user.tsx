@@ -1,58 +1,72 @@
-import { Link, router, usePage } from '@inertiajs/react';
-import { SignOutIcon } from '@phosphor-icons/react';
+import { usePage } from '@inertiajs/react';
+import { CaretUpDownIcon } from '@phosphor-icons/react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    useSidebar,
+} from '@/components/ui/sidebar';
+import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
-import { logout } from '@/routes';
 import { type SharedData } from '@/types';
 
 /**
- * Who is signed in, with a button to log out. It is not a menu: teams are
- * switched from the top of the sidebar, and settings has its own link.
+ * Who is signed in. The whole row opens the account menu (profile, billing,
+ * theme, log out); teams are switched from the top of the sidebar.
  */
 export function NavUser() {
     const { auth } = usePage<SharedData>().props;
+    const { state, isMobile } = useSidebar();
     const getInitials = useInitials();
+    const isCollapsed = state === 'collapsed' && !isMobile;
 
     return (
-        <div className="flex items-center gap-2 px-1.5 pt-2 pb-0.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-            <div className="flex min-w-0 flex-1 items-center gap-2 group-data-[collapsible=icon]:hidden">
-                <Avatar className="size-7 overflow-hidden rounded-full">
-                    <AvatarImage src={auth.user.avatar} alt={auth.user.name} />
-                    <AvatarFallback className="bg-neutral-700 text-[11px] font-semibold text-white">
-                        {getInitials(auth.user.name)}
-                    </AvatarFallback>
-                </Avatar>
-                <div className="grid min-w-0 leading-tight">
-                    <span className="truncate text-sm font-medium text-sidebar-accent-foreground">
-                        {auth.user.name}
-                    </span>
-                    <span className="truncate text-xs text-sidebar-foreground/60">
-                        {auth.user.email}
-                    </span>
-                </div>
-            </div>
-
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <Link
-                        href={logout()}
-                        as="button"
-                        onClick={() => router.flushAll()}
-                        aria-label="Log out"
-                        data-test="logout-button"
-                        className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-sidebar-foreground/80 outline-hidden transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        <SidebarMenu>
+            <SidebarMenuItem>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <SidebarMenuButton
+                            size="lg"
+                            className="gap-2 px-1.5 text-sidebar-accent-foreground group-data-[collapsible=icon]:p-1! data-[state=open]:bg-sidebar-accent"
+                            data-test="sidebar-user-menu"
+                        >
+                            <Avatar className="size-7 shrink-0 overflow-hidden rounded-full">
+                                <AvatarImage
+                                    src={auth.user.avatar}
+                                    alt={auth.user.name}
+                                />
+                                <AvatarFallback className="bg-neutral-700 text-[11px] font-semibold text-white">
+                                    {getInitials(auth.user.name)}
+                                </AvatarFallback>
+                            </Avatar>
+                            <div className="grid min-w-0 flex-1 text-left leading-tight">
+                                <span className="truncate text-sm font-medium">
+                                    {auth.user.name}
+                                </span>
+                                <span className="truncate text-xs text-sidebar-foreground/60">
+                                    {auth.user.email}
+                                </span>
+                            </div>
+                            <CaretUpDownIcon className="ml-auto size-3.5! shrink-0 text-sidebar-foreground/60" />
+                        </SidebarMenuButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                        className="w-(--radix-dropdown-menu-trigger-width) min-w-60"
+                        side={isCollapsed ? 'right' : 'top'}
+                        align={isCollapsed ? 'end' : 'start'}
+                        sideOffset={6}
                     >
-                        <SignOutIcon className="size-[18px]" />
-                    </Link>
-                </TooltipTrigger>
-                <TooltipContent side="right">Log out</TooltipContent>
-            </Tooltip>
-        </div>
+                        <UserMenuContent user={auth.user} />
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </SidebarMenuItem>
+        </SidebarMenu>
     );
 }
