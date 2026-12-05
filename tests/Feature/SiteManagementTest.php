@@ -1,7 +1,10 @@
 <?php
 
+use App\Enums\ProjectType;
 use App\Enums\RepositoryProvider;
 use App\Enums\ServerStatus;
+use App\Enums\ServiceStatus;
+use App\Enums\ServiceType;
 use App\Enums\SiteStatus;
 use App\Enums\UptimeStatus;
 use App\Events\ServerSitesUpdated;
@@ -9,13 +12,20 @@ use App\Jobs\CreateSiteJob;
 use App\Jobs\DeleteSiteJob;
 use App\Jobs\DeploySiteJob;
 use App\Jobs\SyncEnvironmentJob;
+use App\Models\ActivityLog;
+use App\Models\Backup;
+use App\Models\BackupSchedule;
 use App\Models\CronJob;
 use App\Models\DatabaseUser;
 use App\Models\Server;
+use App\Models\ServerConnection;
 use App\Models\ServerDatabase;
+use App\Models\Service;
 use App\Models\Site;
+use App\Models\SiteDomain;
 use App\Models\SiteIncident;
 use App\Models\SshKey;
+use App\Models\StorageProvider;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Worker;
@@ -398,9 +408,10 @@ describe('site viewing', function () {
             );
     });
 
-    it('refreshes the site when it provisions or deploys, and its workers and cron jobs on server process changes', function () {
+    it('refreshes the site when it provisions or deploys, its workers and cron jobs on server process changes, and its domains and backups when they change', function () {
         $site = Site::factory()->create(['server_id' => $this->server->id]);
         $processesListener = "private:server.{$this->server->id} server.processes.updated";
+        $backupListener = "private:server.{$this->server->id} backup.status.changed";
 
         $response = $this->actingAs($this->user)
             ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
@@ -412,7 +423,197 @@ describe('site viewing', function () {
             ],
             'workers' => [$processesListener],
             'cronJobs' => [$processesListener],
+            'domains' => ["private:site.{$site->id} site.domains.updated"],
+            'backupSchedule' => [$backupListener],
+            'latestBackup' => [$backupListener],
         ]);
+    });
+
+    it('sends the site map its domains, the backup schedule of its database and that database\'s latest backup', function () {
+        $storage = StorageProvider::factory()->create(['name' => 'Offsite bucket']);
+        $database = ServerDatabase::factory()->create(['server_id' => $this->server->id]);
+        $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
+        $otherSite = Site::factory()->forServer($this->server)->create();
+        $domain = SiteDomain::factory()->create(['site_id' => $site->id, 'hostname' => 'shop.example.com']);
+        SiteDomain::factory()->create(['site_id' => $otherSite->id]);
+        BackupSchedule::factory()->enabled()->create([
+            'server_database_id' => $database->id,
+            'storage_provider_id' => $storage->id,
+            'frequency' => 'hourly',
+        ]);
+        Backup::factory()->failed()->create(['server_database_id' => $database->id, 'created_at' => now()->subDay()]);
+        $latestBackup = Backup::factory()->completed()->create(['server_database_id' => $database->id]);
+        Backup::factory()->completed()->create(['created_at' => now()->addMinute()]);
+
+        $response = $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+
+        $response->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('sites/show')
+                ->where('usesSqlite', false)
+                ->where('domains.data', fn ($domains) => collect($domains)->pluck('id')->sort()->values()->all()
+                    === $site->domains()->orderBy('id')->pluck('id')->all())
+                ->where('domains.data', fn ($domains) => collect($domains)->pluck('id')->contains($domain->id))
+                ->where('backupSchedule.data.frequency', 'hourly')
+                ->where('backupSchedule.data.enabled', true)
+                ->where('backupStorageName', 'Offsite bucket')
+                ->where('latestBackup.data.id', $latestBackup->id)
+            );
+    });
+
+    it('sends the site map the backups of a site that keeps its data in SQLite', function () {
+        $site = Site::factory()->forServer($this->server)->create(['server_database_id' => null]);
+        BackupSchedule::factory()->forSite($site)->create(['frequency' => 'weekly']);
+        $latestBackup = Backup::factory()->forSite($site)->completed()->create();
+
+        $response = $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+
+        $response->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('usesSqlite', true)
+                ->where('backupSchedule.data.frequency', 'weekly')
+                ->where('latestBackup.data.id', $latestBackup->id)
+            );
+    });
+
+    it('sends the site map the Redis service installed on the site\'s server', function () {
+        Service::factory()->create([
+            'server_id' => $this->server->id,
+            'type' => ServiceType::Redis,
+            'status' => ServiceStatus::Active,
+            'installed_version' => '7.2',
+        ]);
+        $site = Site::factory()->forServer($this->server)->create();
+
+        $response = $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+
+        $response->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('redis.status', 'active')
+                ->where('redis.status_label', 'Active')
+                ->where('redis.version', '7.2')
+            );
+    });
+
+    it('sends the site map no Redis when the site\'s server has none', function () {
+        Service::factory()->create(['server_id' => $this->server->id, 'type' => ServiceType::Nginx]);
+        $site = Site::factory()->forServer($this->server)->create();
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('redis', null));
+    });
+
+    it('sends the site map how many environment variables the site has and who last changed them, without any keys or values', function () {
+        $site = Site::factory()->forServer($this->server)->create();
+        $site->environmentVariables()->createMany([
+            ['key' => 'APP_KEY', 'value' => 'base64:secret'],
+            ['key' => 'DB_PASSWORD', 'value' => 'hunter2'],
+        ]);
+        ActivityLog::factory()->forSite($site)->create(['user_id' => $this->user->id, 'created_at' => now()->subDay()]);
+
+        $response = $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+
+        $response->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('environmentSummary.variables', 2)
+                ->where('environmentSummary.updated_by', $this->user->name)
+                ->has('environmentSummary.updated_at')
+                ->etc()
+            );
+        expect($response->getContent())->not->toContain('hunter2');
+    });
+
+    it('tells the site map the database on another server is reached over the private network', function () {
+        $databaseServer = Server::factory()->forTeam($this->team)->database()->create(['private_ip_address' => '10.0.0.5']);
+        $database = ServerDatabase::factory()->create(['server_id' => $databaseServer->id]);
+        ServerConnection::factory()->create([
+            'server_id' => $databaseServer->id,
+            'client_server_id' => $this->server->id,
+            'host_address' => '10.0.0.5',
+        ]);
+        $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('databaseLink.network', 'private')
+                ->where('databaseLink.status', 'active')
+            );
+    });
+
+    it('tells the site map when the database on another server is reached over the public internet', function () {
+        $databaseServer = Server::factory()->forTeam($this->team)->database()->create([
+            'ip_address' => '203.0.113.20',
+            'private_ip_address' => '10.0.0.5',
+        ]);
+        $database = ServerDatabase::factory()->create(['server_id' => $databaseServer->id]);
+        ServerConnection::factory()->create([
+            'server_id' => $databaseServer->id,
+            'client_server_id' => $this->server->id,
+            'host_address' => '203.0.113.20',
+        ]);
+        $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('databaseLink.network', 'public'));
+    });
+
+    it('tells the site map when the database on another server has no connection set up', function () {
+        $databaseServer = Server::factory()->forTeam($this->team)->database()->create();
+        $database = ServerDatabase::factory()->create(['server_id' => $databaseServer->id]);
+        $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('databaseLink.network', null)
+                ->where('databaseLink.status', 'missing')
+            );
+    });
+
+    it('sends the site map no database link when the database is on the site\'s own server', function () {
+        $database = ServerDatabase::factory()->create(['server_id' => $this->server->id]);
+        $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('databaseLink', null));
+    });
+
+    it('sends the site map the build command of a site that is built before it is served', function () {
+        $site = Site::factory()->forServer($this->server)->create([
+            'project_type' => ProjectType::StaticHtml,
+            'build_command' => 'npm run build',
+            'single_page_app' => true,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('site.data.project_type', 'html')
+                ->where('site.data.build_command', 'npm run build')
+                ->where('site.data.single_page_app', true)
+            );
+    });
+
+    it('sends the site map no backups when nothing is scheduled', function () {
+        $site = Site::factory()->forServer($this->server)->create(['server_database_id' => null]);
+
+        $response = $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+
+        $response->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('backupSchedule', null)
+                ->where('backupStorageName', null)
+                ->where('latestBackup', null)
+            );
     });
 
     it('shows the connection details of the database the site uses, taken from the server the database lives on', function () {
