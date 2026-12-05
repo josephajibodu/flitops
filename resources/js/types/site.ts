@@ -26,9 +26,24 @@ export interface Site {
     framework_label: string | null;
     php_version: string;
     php_binary: string | null;
-    status: 'pending' | 'installing' | 'provisioned' | 'deployed' | 'deploying' | 'failed' | 'deleting' | 'isolating';
+    status:
+        | 'pending'
+        | 'installing'
+        | 'provisioned'
+        | 'deployed'
+        | 'deploying'
+        | 'failed'
+        | 'deleting'
+        | 'isolating';
     status_label: string;
-    status_color: 'gray' | 'blue' | 'teal' | 'green' | 'yellow' | 'red' | 'orange';
+    status_color:
+        | 'gray'
+        | 'blue'
+        | 'teal'
+        | 'green'
+        | 'yellow'
+        | 'red'
+        | 'orange';
     error_message: string | null;
     creation_failed: boolean;
     uptime_status: 'up' | 'down' | null;
@@ -36,10 +51,19 @@ export interface Site {
     uptime_status_color: 'green' | 'red' | null;
     uptime_checked_at: string | null;
     open_incident?: { reason: string; started_at: string } | null;
-    provisioning_step?: { value: number; label: string; description: string } | null;
-    provisioning_steps?: Array<{ value: number; label: string; description: string }>;
+    provisioning_step?: {
+        value: number;
+        label: string;
+        description: string;
+    } | null;
+    provisioning_steps?: Array<{
+        value: number;
+        label: string;
+        description: string;
+    }>;
     auto_deploy: boolean;
     single_page_app: boolean;
+    build_command: string | null;
     octane_server: 'frankenphp' | null;
     app_port: number | null;
     server?: Server;

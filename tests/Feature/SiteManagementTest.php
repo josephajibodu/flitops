@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ProjectType;
 use App\Enums\RepositoryProvider;
 use App\Enums\ServerStatus;
 use App\Enums\ServiceStatus;
@@ -583,6 +584,22 @@ describe('site viewing', function () {
         $this->actingAs($this->user)
             ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
             ->assertInertia(fn (AssertableInertia $page) => $page->where('databaseLink', null));
+    });
+
+    it('sends the site map the build command of a site that is built before it is served', function () {
+        $site = Site::factory()->forServer($this->server)->create([
+            'project_type' => ProjectType::StaticHtml,
+            'build_command' => 'npm run build',
+            'single_page_app' => true,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('site.data.project_type', 'html')
+                ->where('site.data.build_command', 'npm run build')
+                ->where('site.data.single_page_app', true)
+            );
     });
 
     it('sends the site map no backups when nothing is scheduled', function () {

@@ -13,6 +13,7 @@ import {
     GitBranchIcon,
     GitCommitIcon,
     GlobeIcon,
+    HammerIcon,
     HardDrivesIcon,
     HeartbeatIcon,
     type Icon,
@@ -21,6 +22,7 @@ import {
     NetworkIcon,
     PulseIcon,
     QueueIcon,
+    SignpostIcon,
     StackIcon,
     TagIcon,
     UserIcon,
@@ -85,6 +87,94 @@ const DATABASE_TYPE_LABELS: Record<string, string> = {
 
 /** How many rows a list card (domains, workers, cron jobs) shows before "+N more". */
 const MAX_LIST_ROWS = 3;
+
+/**
+ * What a kind of site is expected to have, so the map describes it in its own
+ * terms and only suggests what it would use. An empty slot appears when its
+ * hint is set; when it's null the slot is left out until the site actually
+ * has one (a static site with a worker still shows it).
+ */
+interface SiteProfile {
+    /** How requests reach the site's code. */
+    runtime: 'php' | 'octane' | 'static';
+    emptyHints: {
+        workers: string | null;
+        cronJobs: string | null;
+        database: string | null;
+        redis: string | null;
+    };
+    /** What Redis is used for, shown beside its title. */
+    redisPurpose: string;
+    /** Whether to show the environment card when no variables are saved. */
+    expectsEnvironment: boolean;
+}
+
+function siteProfile(site: Site): SiteProfile {
+    const runtime = site.octane_server ? 'octane' : 'php';
+
+    switch (site.project_type) {
+        case 'html':
+            return {
+                runtime: 'static',
+                emptyHints: {
+                    workers: null,
+                    cronJobs: null,
+                    database: null,
+                    redis: null,
+                },
+                redisPurpose: 'cache',
+                expectsEnvironment: false,
+            };
+        case 'wordpress':
+            return {
+                runtime,
+                emptyHints: {
+                    workers: null,
+                    cronJobs: 'Run wp-cron on a real schedule',
+                    database: 'WordPress needs a MySQL database',
+                    redis: 'Add an object cache',
+                },
+                redisPurpose: 'object cache',
+                expectsEnvironment: false,
+            };
+        case 'symfony':
+            return {
+                runtime,
+                emptyHints: {
+                    workers: 'Add a Messenger consumer',
+                    cronJobs: 'Add a scheduled command',
+                    database: 'Set up a database',
+                    redis: 'For the cache and sessions',
+                },
+                redisPurpose: 'cache and sessions',
+                expectsEnvironment: true,
+            };
+        case 'php':
+            return {
+                runtime,
+                emptyHints: {
+                    workers: null,
+                    cronJobs: null,
+                    database: 'Set up a database',
+                    redis: null,
+                },
+                redisPurpose: 'cache',
+                expectsEnvironment: true,
+            };
+        default:
+            return {
+                runtime,
+                emptyHints: {
+                    workers: 'Add a queue worker',
+                    cronJobs: 'Add the scheduler',
+                    database: 'Set up a database',
+                    redis: 'For cache and queues',
+                },
+                redisPurpose: 'cache and queues',
+                expectsEnvironment: true,
+            };
+    }
+}
 
 type NodeKey =
     | 'domains'
@@ -197,6 +287,25 @@ export function SiteMap({
 
     const { canvasRef, nodeRef, paths } = useConnectorPaths();
 
+    const profile = siteProfile(site);
+    const hasDatabase = databaseConnection !== null || usesSqlite;
+    const liveCronJobs = cronJobs.filter(
+        (cronJob) => cronJob.status !== 'deleting',
+    );
+    const shows = {
+        environment: profile.expectsEnvironment || environment.variables > 0,
+        workers: workers.length > 0 || profile.emptyHints.workers !== null,
+        cronJobs:
+            liveCronJobs.length > 0 || profile.emptyHints.cronJobs !== null,
+        database: hasDatabase || profile.emptyHints.database !== null,
+        backups: hasDatabase || backupSchedule !== null,
+        // Static files never talk to Redis, even when the server has it.
+        redis:
+            profile.runtime !== 'static' &&
+            (redis !== null || profile.emptyHints.redis !== null),
+    };
+    const showsData = shows.database || shows.backups || shows.redis;
+
     return (
         <div
             ref={canvasRef}
@@ -212,7 +321,14 @@ export function SiteMap({
                 }}
             />
 
-            <div className="relative grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)_minmax(0,1fr)] lg:gap-x-12">
+            <div
+                className={cn(
+                    'relative grid items-start gap-6 lg:gap-x-12',
+                    showsData
+                        ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)_minmax(0,1fr)]'
+                        : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]',
+                )}
+            >
                 <Zone label="Network">
                     <DomainsCard
                         nodeRef={nodeRef('domains')}
@@ -234,6 +350,7 @@ export function SiteMap({
                             <WebServerCard
                                 nodeRef={nodeRef('webServer')}
                                 site={site}
+                                runtime={profile.runtime}
                                 webServer={server.web_server ?? null}
                                 href={sitePath('/nginx')}
                             />
@@ -243,59 +360,75 @@ export function SiteMap({
                                 href={sitePath('/deployments')}
                                 editHref={sitePath('/edit')}
                             />
-                            <EnvironmentCard
-                                nodeRef={nodeRef('environment')}
-                                environment={environment}
-                                href={
-                                    can('view_secrets')
-                                        ? sitePath('/environment')
-                                        : undefined
-                                }
-                            />
+                            {shows.environment && (
+                                <EnvironmentCard
+                                    nodeRef={nodeRef('environment')}
+                                    environment={environment}
+                                    href={
+                                        can('view_secrets')
+                                            ? sitePath('/environment')
+                                            : undefined
+                                    }
+                                />
+                            )}
                         </div>
                         <div className="flex min-w-0 flex-col gap-4 lg:pr-3">
                             <AppCard nodeRef={nodeRef('app')} site={site} />
-                            <WorkersCard
-                                nodeRef={nodeRef('workers')}
-                                workers={workers}
-                                href={sitePath('/processes')}
-                            />
-                            <CronJobsCard
-                                nodeRef={nodeRef('cronJobs')}
-                                cronJobs={cronJobs}
-                                href={sitePath('/processes')}
-                            />
+                            {shows.workers && (
+                                <WorkersCard
+                                    nodeRef={nodeRef('workers')}
+                                    workers={workers}
+                                    emptyHint={profile.emptyHints.workers}
+                                    href={sitePath('/processes')}
+                                />
+                            )}
+                            {shows.cronJobs && (
+                                <CronJobsCard
+                                    nodeRef={nodeRef('cronJobs')}
+                                    cronJobs={liveCronJobs}
+                                    emptyHint={profile.emptyHints.cronJobs}
+                                    href={sitePath('/processes')}
+                                />
+                            )}
                         </div>
                     </div>
                 </Zone>
 
-                <Zone label="Data">
-                    <div className="flex flex-col gap-4">
-                        <DatabaseCard
-                            nodeRef={nodeRef('database')}
-                            connection={databaseConnection}
-                            link={databaseLink}
-                            usesSqlite={usesSqlite}
-                            href={sitePath('/database')}
-                        />
-                        <BackupsCard
-                            nodeRef={nodeRef('backups')}
-                            schedule={backupSchedule}
-                            storageName={backupStorageName}
-                            latestBackup={latestBackup}
-                            hasDatabase={
-                                databaseConnection !== null || usesSqlite
-                            }
-                            href={sitePath('/database')}
-                        />
-                        <RedisCard
-                            nodeRef={nodeRef('redis')}
-                            redis={redis}
-                            serverName={server.name}
-                            href={teamPath(`/servers/${server.id}`)}
-                        />
-                    </div>
-                </Zone>
+                {showsData && (
+                    <Zone label="Data">
+                        <div className="flex flex-col gap-4">
+                            {shows.database && (
+                                <DatabaseCard
+                                    nodeRef={nodeRef('database')}
+                                    connection={databaseConnection}
+                                    link={databaseLink}
+                                    usesSqlite={usesSqlite}
+                                    emptyHint={profile.emptyHints.database}
+                                    href={sitePath('/database')}
+                                />
+                            )}
+                            {shows.backups && (
+                                <BackupsCard
+                                    nodeRef={nodeRef('backups')}
+                                    schedule={backupSchedule}
+                                    storageName={backupStorageName}
+                                    latestBackup={latestBackup}
+                                    href={sitePath('/database')}
+                                />
+                            )}
+                            {shows.redis && (
+                                <RedisCard
+                                    nodeRef={nodeRef('redis')}
+                                    redis={redis}
+                                    purpose={profile.redisPurpose}
+                                    emptyHint={profile.emptyHints.redis}
+                                    serverName={server.name}
+                                    href={teamPath(`/servers/${server.id}`)}
+                                />
+                            )}
+                        </div>
+                    </Zone>
+                )}
             </div>
 
             {paths.length > 0 && (
@@ -723,14 +856,22 @@ function DomainsCard({
     );
 }
 
+const RUNTIME_HANDLERS: Record<SiteProfile['runtime'], string> = {
+    php: 'PHP-FPM',
+    octane: 'Octane',
+    static: 'Static files',
+};
+
 function WebServerCard({
     nodeRef,
     site,
+    runtime,
     webServer,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
     site: Site;
+    runtime: SiteProfile['runtime'];
     webServer: string | null;
     href: string;
 }) {
@@ -741,14 +882,22 @@ function WebServerCard({
             name={WEB_SERVER_LABELS[webServer ?? '']}
             href={href}
         >
-            <Row icon={LightningIcon} label="Handler">
-                {site.octane_server ? 'Octane' : 'PHP-FPM'}
+            <Row icon={LightningIcon} label="Serves with">
+                {RUNTIME_HANDLERS[runtime]}
             </Row>
-            {site.octane_server ? (
+            {runtime === 'static' && (
+                <Row icon={SignpostIcon} label="Single-page app">
+                    <Status health={site.single_page_app ? 'good' : 'idle'}>
+                        {site.single_page_app ? 'On' : 'Off'}
+                    </Status>
+                </Row>
+            )}
+            {runtime === 'octane' && (
                 <Row icon={CpuIcon} label="App port">
                     {site.app_port}
                 </Row>
-            ) : (
+            )}
+            {runtime === 'php' && (
                 <Row icon={CodeIcon} label="PHP">
                     {site.php_version}
                 </Row>
@@ -800,6 +949,11 @@ function DeploymentsCard({
             <Row icon={GitBranchIcon} label="Branch" mono>
                 {site.branch}
             </Row>
+            {site.build_command && (
+                <Row icon={HammerIcon} label="Build" mono>
+                    {site.build_command}
+                </Row>
+            )}
             <Row icon={ArrowsClockwiseIcon} label="Auto deploy">
                 <Status health={site.auto_deploy ? 'good' : 'idle'}>
                     {site.auto_deploy ? 'Enabled' : 'Off'}
@@ -874,16 +1028,18 @@ function workerHealth(status: string): Health {
 function WorkersCard({
     nodeRef,
     workers,
+    emptyHint,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
     workers: Worker[];
+    emptyHint: string | null;
     href: string;
 }) {
     if (workers.length === 0) {
         return (
             <MapCard nodeRef={nodeRef} title="Workers" href={href} empty>
-                <EmptyHint>Add a queue worker</EmptyHint>
+                <EmptyHint>{emptyHint ?? 'Add a worker'}</EmptyHint>
             </MapCard>
         );
     }
@@ -911,19 +1067,20 @@ function WorkersCard({
 
 function CronJobsCard({
     nodeRef,
-    cronJobs,
+    cronJobs: live,
+    emptyHint,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
+    /** The site's cron jobs, leaving out any being deleted. */
     cronJobs: CronJob[];
+    emptyHint: string | null;
     href: string;
 }) {
-    const live = cronJobs.filter((cronJob) => cronJob.status !== 'deleting');
-
     if (live.length === 0) {
         return (
             <MapCard nodeRef={nodeRef} title="Cron jobs" href={href} empty>
-                <EmptyHint>Add a scheduled job</EmptyHint>
+                <EmptyHint>{emptyHint ?? 'Add a scheduled job'}</EmptyHint>
             </MapCard>
         );
     }
@@ -973,11 +1130,13 @@ function DatabaseCard({
     connection,
     link,
     usesSqlite,
+    emptyHint,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
     connection: DatabaseConnection | null;
     link: DatabaseLink | null;
+    emptyHint: string | null;
     usesSqlite: boolean;
     href: string;
 }) {
@@ -1059,7 +1218,7 @@ function DatabaseCard({
 
     return (
         <MapCard nodeRef={nodeRef} title="Database" href={href} empty>
-            <EmptyHint>Set up a database</EmptyHint>
+            <EmptyHint>{emptyHint ?? 'Set up a database'}</EmptyHint>
         </MapCard>
     );
 }
@@ -1069,22 +1228,18 @@ function BackupsCard({
     schedule,
     storageName,
     latestBackup,
-    hasDatabase,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
     schedule: BackupSchedule | null;
     storageName: string | null;
     latestBackup: Backup | null;
-    hasDatabase: boolean;
     href: string;
 }) {
     if (!schedule) {
         return (
             <MapCard nodeRef={nodeRef} title="Backups" href={href} empty>
-                <EmptyHint>
-                    {hasDatabase ? 'Turn on backups' : 'Needs a database first'}
-                </EmptyHint>
+                <EmptyHint>Turn on backups</EmptyHint>
             </MapCard>
         );
     }
@@ -1169,29 +1324,30 @@ function EnvironmentCard({
 function RedisCard({
     nodeRef,
     redis,
+    purpose,
+    emptyHint,
     serverName,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
     redis: RedisSummary | null;
+    purpose: string;
+    emptyHint: string | null;
     serverName: string;
     href: string;
 }) {
     if (!redis) {
         return (
             <MapCard nodeRef={nodeRef} title="Redis" href={href} empty>
-                <EmptyHint>Not installed on {serverName}</EmptyHint>
+                <EmptyHint>
+                    {emptyHint ?? `Not installed on ${serverName}`}
+                </EmptyHint>
             </MapCard>
         );
     }
 
     return (
-        <MapCard
-            nodeRef={nodeRef}
-            title="Redis"
-            name="cache and queues"
-            href={href}
-        >
+        <MapCard nodeRef={nodeRef} title="Redis" name={purpose} href={href}>
             <Row icon={PulseIcon} label="Status">
                 <Status health={COLOR_HEALTH[redis.status_color] ?? 'idle'}>
                     {redis.status_label}
