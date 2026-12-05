@@ -18,6 +18,12 @@ import { PageActions } from '@/components/page-actions';
 import { cronFrequencyLabel } from '@/components/processes/processes-panel';
 import { ProvisioningStepTimeline } from '@/components/provisioning-step-timeline';
 import { FrameworkLabel } from '@/components/sites/framework-icon';
+import {
+    type DatabaseLink,
+    type EnvironmentSummary,
+    type RedisSummary,
+    SiteMap,
+} from '@/components/sites/site-map';
 import { SiteStatusBadge } from '@/components/sites/site-status-badge';
 import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
@@ -48,12 +54,22 @@ import { useTeamPath } from '@/hooks/use-team-path';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
+import { type Backup, type BackupSchedule } from '@/types/backup';
 import { type Deployment } from '@/types/deployment';
 import type { CronJob, DatabaseConnection, Worker } from '@/types/server';
 import { Site } from '@/types/site';
+import { type SiteDomain } from '@/types/site-domain';
 
 interface Props {
-    server: { data: { id: number; name: string } };
+    server: {
+        data: {
+            id: number;
+            name: string;
+            web_server?: string | null;
+            provider_label?: string | null;
+            region?: string | null;
+        };
+    };
     site: {
         data: Site & {
             server?: { id: number; name: string; ip_address: string };
@@ -65,6 +81,14 @@ interface Props {
     workers: { data: Worker[] };
     cronJobs: { data: CronJob[] };
     databaseConnection: DatabaseConnection | null;
+    usesSqlite: boolean;
+    domains: { data: SiteDomain[] };
+    backupSchedule: { data: BackupSchedule } | null;
+    backupStorageName: string | null;
+    latestBackup: { data: Backup } | null;
+    redis: RedisSummary | null;
+    environmentSummary: EnvironmentSummary;
+    databaseLink: DatabaseLink | null;
 }
 
 export default function SitesShow({
@@ -73,6 +97,14 @@ export default function SitesShow({
     workers,
     cronJobs,
     databaseConnection,
+    usesSqlite,
+    domains,
+    backupSchedule,
+    backupStorageName,
+    latestBackup,
+    redis,
+    environmentSummary,
+    databaseLink,
 }: Props) {
     const { currentTeam, errors, plan } = usePage<
         SharedData & { errors?: Record<string, string> }
@@ -677,6 +709,22 @@ export default function SitesShow({
                                 </OverviewItem>
                             </dl>
                         </section>
+
+                        <SiteMap
+                            site={siteData}
+                            server={server}
+                            domains={domains?.data ?? []}
+                            workers={siteWorkers}
+                            cronJobs={siteCronJobs}
+                            databaseConnection={databaseConnection}
+                            usesSqlite={usesSqlite}
+                            backupSchedule={backupSchedule?.data ?? null}
+                            backupStorageName={backupStorageName}
+                            latestBackup={latestBackup?.data ?? null}
+                            redis={redis}
+                            environment={environmentSummary}
+                            databaseLink={databaseLink}
+                        />
 
                         <div className="flex min-w-0 flex-col gap-8">
                             {/* Deployments */}
