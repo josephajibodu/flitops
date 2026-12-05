@@ -8,21 +8,28 @@ use App\Actions\Sites\DeleteSiteAction;
 use App\Actions\Sites\SetDeployOnPushAction;
 use App\Actions\Sites\SetOctaneAction;
 use App\Data\SiteData;
+use App\Enums\ActivityEvent;
 use App\Enums\Framework;
 use App\Enums\OctaneServer;
 use App\Enums\RepositoryProvider;
+use App\Enums\ServiceType;
 use App\Enums\SiteStatus;
+use App\Events\BackupStatusChanged;
 use App\Events\DeploymentStatusChanged;
 use App\Events\ServerDatabasesUpdated;
 use App\Events\ServerProcessesUpdated;
 use App\Events\ServerSitesUpdated;
+use App\Events\SiteDomainsUpdated;
 use App\Http\Requests\CheckSiteNameRequest;
 use App\Http\Requests\StoreSiteRequest;
 use App\Http\Requests\UpdateSiteRequest;
+use App\Http\Resources\BackupResource;
+use App\Http\Resources\BackupScheduleResource;
 use App\Http\Resources\CronJobResource;
 use App\Http\Resources\DatabaseConnectionResource;
 use App\Http\Resources\ServerDatabaseResource;
 use App\Http\Resources\ServerResource;
+use App\Http\Resources\SiteDomainResource;
 use App\Http\Resources\SiteResource;
 use App\Http\Resources\SourceControlAccountResource;
 use App\Http\Resources\WorkerResource;
@@ -150,9 +157,17 @@ class SiteController extends Controller
             'deployScript',
             'deployments' => fn ($q) => $q->with('user')->latest()->limit(10),
             'serverDatabase.server',
+            'serverDatabase.backupSchedule.storageProvider',
+            'backupSchedule.storageProvider',
+            'domains',
         ]);
 
         $processesUpdated = new ServerProcessesUpdated($server->id);
+
+        $database = $site->serverDatabase;
+        $backupSchedule = $database ? $database->backupSchedule : $site->backupSchedule;
+        $latestBackup = ($database ? $database->backups() : $site->backups())->latest()->first();
+        $backupStatusChanged = new BackupStatusChanged($database ? $database->server : $server);
 
         return Inertia::render('sites/show', [
             'server' => new ServerResource($server),
@@ -166,7 +181,89 @@ class SiteController extends Controller
             'databaseConnection' => $site->serverDatabase
                 ? DatabaseConnectionResource::make($site->serverDatabase)->resolve()
                 : null,
+            'usesSqlite' => $site->usesSqlite(),
+            'domains' => Inertia::live(SiteDomainResource::collection($site->domains), on: new SiteDomainsUpdated($site)),
+            'backupSchedule' => Inertia::live(
+                $backupSchedule ? new BackupScheduleResource($backupSchedule) : null,
+                on: $backupStatusChanged,
+            ),
+            'backupStorageName' => $backupSchedule?->storageProvider?->name,
+            'latestBackup' => Inertia::live(
+                $latestBackup ? new BackupResource($latestBackup) : null,
+                on: $backupStatusChanged,
+            ),
+            'redis' => $this->redisSummary($server),
+            'environmentSummary' => $this->environmentSummary($site),
+            'databaseLink' => $this->databaseLink($server, $database),
         ]);
+    }
+
+    /**
+     * The Redis service installed on the site's server, for the site map.
+     *
+     * @return array{status: string, status_label: string, status_color: string, version: ?string}|null
+     */
+    private function redisSummary(Server $server): ?array
+    {
+        $redis = $server->installedServices()->where('type', ServiceType::Redis)->first();
+
+        return $redis ? [
+            'status' => $redis->status->value,
+            'status_label' => $redis->status->label(),
+            'status_color' => $redis->status->color(),
+            'version' => $redis->installed_version ?? $redis->version,
+        ] : null;
+    }
+
+    /**
+     * How many environment variables the site has and when they last changed,
+     * for the site map. Key names and values are left out: this is shown to
+     * members who aren't allowed to see secrets.
+     *
+     * @return array{variables: int, updated_at: ?string, updated_by: ?string}
+     */
+    private function environmentSummary(Site $site): array
+    {
+        $lastUpdate = $site->activityLogs()
+            ->where('event', ActivityEvent::SiteEnvironmentUpdated)
+            ->with('user:id,name')
+            ->first();
+
+        return [
+            'variables' => $site->environmentVariables()->count(),
+            'updated_at' => $lastUpdate?->created_at?->toIso8601String(),
+            'updated_by' => $lastUpdate?->user?->name,
+        ];
+    }
+
+    /**
+     * How the site's server reaches its database when the database lives on
+     * another server: over the private network or the public internet, and
+     * whether that connection is set up. Null when the database is on the
+     * site's own server, or there is no server database.
+     *
+     * @return array{network: ?string, status: string, status_label: string}|null
+     */
+    private function databaseLink(Server $server, ?ServerDatabase $database): ?array
+    {
+        if (! $database || $database->server_id === $server->id) {
+            return null;
+        }
+
+        $connection = $server->clientConnections()
+            ->where('server_id', $database->server_id)
+            ->with('host')
+            ->first();
+
+        if (! $connection) {
+            return ['network' => null, 'status' => 'missing', 'status_label' => 'Not connected'];
+        }
+
+        return [
+            'network' => $connection->usesPrivateNetwork() ? 'private' : 'public',
+            'status' => $connection->status->value,
+            'status_label' => $connection->status->label(),
+        ];
     }
 
     public function edit(Team $team, Server $server, Site $site, SourceControlService $sourceControl): Response
