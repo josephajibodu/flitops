@@ -24,4 +24,15 @@ enum ServiceType: string
             self::Supervisor => 'Supervisor',
         };
     }
+
+    /**
+     * The services a site can use as its cache, for sessions, queues and
+     * cached data.
+     *
+     * @return list<self>
+     */
+    public static function caches(): array
+    {
+        return [self::Redis];
+    }
 }
