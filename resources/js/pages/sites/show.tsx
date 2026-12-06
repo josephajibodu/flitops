@@ -52,6 +52,7 @@ import { usePlansHref } from '@/hooks/use-plan';
 import { useRealtimeFallback } from '@/hooks/use-realtime-fallback';
 import { useTeamPath } from '@/hooks/use-team-path';
 import AppLayout from '@/layouts/app-layout';
+import { formatDuration } from '@/lib/format-duration';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { type Backup, type BackupSchedule } from '@/types/backup';
@@ -778,6 +779,7 @@ export default function SitesShow({
                                                 <TableHead>Commit</TableHead>
                                                 <TableHead>Message</TableHead>
                                                 <TableHead>Deployed</TableHead>
+                                                <TableHead>Duration</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody>
@@ -826,6 +828,14 @@ export default function SitesShow({
                                                                 by {d.user.name}
                                                             </span>
                                                         )}
+                                                    </TableCell>
+                                                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                                                        {d.duration_seconds !==
+                                                        null
+                                                            ? formatDuration(
+                                                                  d.duration_seconds,
+                                                              )
+                                                            : '—'}
                                                     </TableCell>
                                                 </TableRow>
                                             ))}
