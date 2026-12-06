@@ -13,6 +13,7 @@ import { type ReactNode, useState } from 'react';
 import { retry } from '@/actions/App/Http/Controllers/SiteController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ConnectionInfoDialog } from '@/components/databases/connection-info-dialog';
+import { DeploymentStatusIcon } from '@/components/deployments/deployment-status-icon';
 import { EmptyState } from '@/components/empty-state';
 import { PageActions } from '@/components/page-actions';
 import { cronFrequencyLabel } from '@/components/processes/processes-panel';
@@ -783,16 +784,10 @@ export default function SitesShow({
                                             {deployments.map((d) => (
                                                 <TableRow key={d.id}>
                                                     <TableCell>
-                                                        <StatusBadge
-                                                            status={
+                                                        <DeploymentStatusIcon
+                                                            status={d.status}
+                                                            label={
                                                                 d.status_label
-                                                            }
-                                                            color={
-                                                                d.status_color
-                                                            }
-                                                            pulse={
-                                                                d.status ===
-                                                                'running'
                                                             }
                                                         />
                                                     </TableCell>

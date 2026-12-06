@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DeploymentLog } from '@/components/deployments/deployment-log';
+import { DeploymentStatusIcon } from '@/components/deployments/deployment-status-icon';
 import { Button } from '@/components/ui/button';
 import { getSiteSubNavItems } from '@/config/sub-nav-items';
 import { type LogLine, useLogStream } from '@/hooks/use-log-stream';
@@ -122,12 +123,7 @@ export default function DeploymentsShow({ deployment: deploymentProp, server: se
                                 Deployment details • {commitShort}
                             </h1>
                             <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                                <span className="inline-flex items-center gap-1.5">
-                                    {isDeploying ? (
-                                        <CircleNotchIcon className="h-4 w-4 animate-spin" />
-                                    ) : null}
-                                    <StatusBadge status={deployment.status} label={deployment.status_label} />
-                                </span>
+                                <DeploymentStatusIcon status={deployment.status} label={deployment.status_label} showLabel />
                                 {deployment.triggered_by === 'manual' && (
                                     <span className="inline-flex items-center gap-1.5">
                                         <WrenchIcon className="h-4 w-4 shrink-0" />
@@ -217,24 +213,5 @@ export default function DeploymentsShow({ deployment: deploymentProp, server: se
                 loading={rollbackForm.processing}
             />
         </AppLayout>
-    );
-}
-
-function StatusBadge({ status, label }: { status: string; label: string }) {
-    const statusColors: Record<string, string> = {
-        pending: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200',
-        running: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-        finished: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-        failed: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
-        cancelled: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
-    };
-    return (
-        <span
-            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${
-                statusColors[status] ?? 'bg-gray-100 text-gray-800'
-            }`}
-        >
-            {label}
-        </span>
     );
 }
