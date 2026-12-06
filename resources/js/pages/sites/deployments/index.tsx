@@ -35,6 +35,7 @@ import { getSiteSubNavItems } from '@/config/sub-nav-items';
 import { usePermission } from '@/hooks/use-permission';
 import { useTeamPath } from '@/hooks/use-team-path';
 import AppLayout from '@/layouts/app-layout';
+import { formatDuration } from '@/lib/format-duration';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Deployment } from '@/types/deployment';
 import { Site } from '@/types/site';
@@ -322,18 +323,4 @@ export default function SiteDeploymentsIndex({
             />
         </AppLayout>
     );
-}
-
-/**
- * Turn a number of seconds into a short label such as "45s" or "2m 5s".
- */
-function formatDuration(totalSeconds: number): string {
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-
-    if (minutes === 0) {
-        return `${seconds}s`;
-    }
-
-    return seconds === 0 ? `${minutes}m` : `${minutes}m ${seconds}s`;
 }
