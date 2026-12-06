@@ -391,6 +391,11 @@ function useConnectorPaths() {
 
         const next: { key: string; d: string }[] = [];
 
+        // The first line leaving a card to the right becomes its trunk. Any
+        // later line from the same card branches off the trunk's midpoint
+        // rather than leaving the card as a second line.
+        const trunks = new Map<NodeKey, { x: number; y: number }>();
+
         for (const connection of CONNECTIONS) {
             const from = box(connection.from);
             const to = box(connection.to);
@@ -413,6 +418,20 @@ function useConnectorPaths() {
 
             const fromY = from.top + from.height * (connection.fromAt ?? 0.5);
             const toY = to.top + to.height * (connection.toAt ?? 0.5);
+            const middle = (from.right + to.left) / 2;
+
+            const trunk = trunks.get(connection.from);
+            if (trunk) {
+                next.push({
+                    key,
+                    d: roundedPath([
+                        [trunk.x, trunk.y],
+                        [trunk.x, toY],
+                        [to.left, toY],
+                    ]),
+                });
+                continue;
+            }
 
             // When the two cards share enough height, run one straight line
             // through that shared band instead of stepping between them.
@@ -424,6 +443,7 @@ function useConnectorPaths() {
                     Math.max((fromY + toY) / 2, sharedTop),
                     sharedBottom,
                 );
+                trunks.set(connection.from, { x: middle, y });
                 next.push({
                     key,
                     d: roundedPath([
@@ -434,7 +454,7 @@ function useConnectorPaths() {
                 continue;
             }
 
-            const middle = (from.right + to.left) / 2;
+            trunks.set(connection.from, { x: middle, y: fromY });
             next.push({
                 key,
                 d: roundedPath([
