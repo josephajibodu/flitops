@@ -729,6 +729,21 @@ export default function SitesShow({
                                             Recent deployments for this site.
                                         </CardDescription>
                                     </div>
+                                    {deployments.length > 0 && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            asChild
+                                        >
+                                            <Link
+                                                href={teamPath(
+                                                    `/servers/${serverId}/sites/${siteData.id}/deployments`,
+                                                )}
+                                            >
+                                                View all
+                                            </Link>
+                                        </Button>
+                                    )}
                                 </div>
                                 {deployments.length === 0 ? (
                                     <EmptyState

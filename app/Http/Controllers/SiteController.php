@@ -154,7 +154,7 @@ class SiteController extends Controller
             'latestDeployment',
             'openIncident',
             'deployScript',
-            'deployments' => fn ($q) => $q->with('user')->latest()->limit(10),
+            'deployments' => fn ($q) => $q->with('user')->latest()->limit(5),
             'serverDatabase.server',
             'serverDatabase.backupSchedule',
             'backupSchedule',
