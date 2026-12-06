@@ -6,6 +6,7 @@ import {
     AddServerOptions,
     GettingStartedChecklist,
 } from '@/components/dashboard/getting-started';
+import { DeploymentStatusIcon } from '@/components/deployments/deployment-status-icon';
 import { EmptyState } from '@/components/empty-state';
 import { PageActions } from '@/components/page-actions';
 import PlanLockedButton from '@/components/plan-locked-button';
@@ -33,7 +34,7 @@ import { Server } from '@/types/server';
 interface DashboardDeployment {
     id: number;
     ulid: string;
-    status: string;
+    status: 'pending' | 'running' | 'finished' | 'failed' | 'cancelled';
     status_label: string;
     status_color: 'gray' | 'blue' | 'yellow' | 'green' | 'red' | 'orange';
     commit_message: string | null;
@@ -371,12 +372,12 @@ export default function Dashboard({
                                                                 'No commit message'}
                                                         </TableCell>
                                                         <TableCell>
-                                                            <StatusBadge
+                                                            <DeploymentStatusIcon
                                                                 status={
-                                                                    deployment.status_label
+                                                                    deployment.status
                                                                 }
-                                                                color={
-                                                                    deployment.status_color
+                                                                label={
+                                                                    deployment.status_label
                                                                 }
                                                             />
                                                         </TableCell>

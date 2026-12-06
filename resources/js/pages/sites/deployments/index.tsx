@@ -9,8 +9,8 @@ import { format } from 'date-fns';
 import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DeploymentStatusIcon } from '@/components/deployments/deployment-status-icon';
 import { EmptyState } from '@/components/empty-state';
-import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -189,13 +189,9 @@ export default function SiteDeploymentsIndex({
                                 {deploymentList.map((deployment) => (
                                     <TableRow key={deployment.id}>
                                         <TableCell>
-                                            <StatusBadge
-                                                status={deployment.status_label}
-                                                color={deployment.status_color}
-                                                pulse={
-                                                    deployment.status ===
-                                                    'running'
-                                                }
+                                            <DeploymentStatusIcon
+                                                status={deployment.status}
+                                                label={deployment.status_label}
                                             />
                                         </TableCell>
                                         <TableCell className="max-w-[280px]">
