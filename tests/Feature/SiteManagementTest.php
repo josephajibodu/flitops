@@ -15,6 +15,7 @@ use App\Models\Backup;
 use App\Models\BackupSchedule;
 use App\Models\CronJob;
 use App\Models\DatabaseUser;
+use App\Models\Deployment;
 use App\Models\Server;
 use App\Models\ServerConnection;
 use App\Models\ServerDatabase;
@@ -424,6 +425,22 @@ describe('site viewing', function () {
             'backupSchedule' => [$backupListener],
             'latestBackup' => [$backupListener],
         ]);
+    });
+
+    it('shows only the five most recent deployments on the site overview', function () {
+        $site = Site::factory()->forServer($this->server)->create();
+        Deployment::factory()->count(5)->create(['site_id' => $site->id, 'created_at' => now()->subDay()]);
+        $newest = Deployment::factory()->count(5)->create(['site_id' => $site->id]);
+
+        $response = $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+
+        $response->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('sites/show')
+                ->where('site.data.deployments', fn ($deployments) => collect($deployments)->pluck('id')->sort()->values()->all()
+                    === $newest->pluck('id')->sort()->values()->all())
+            );
     });
 
     it('sends the site map its domains, the backup schedule of its database and that database\'s latest backup', function () {
