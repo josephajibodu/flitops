@@ -63,7 +63,6 @@ export interface Site {
     }>;
     auto_deploy: boolean;
     single_page_app: boolean;
-    build_command: string | null;
     octane_server: 'frankenphp' | null;
     app_port: number | null;
     server?: Server;

@@ -1,31 +1,20 @@
 import { Link } from '@inertiajs/react';
 import {
     ArchiveIcon,
-    ArrowsClockwiseIcon,
-    CalendarIcon,
-    ClockCounterClockwiseIcon,
     ClockIcon,
-    CloudIcon,
     CodeIcon,
-    CpuIcon,
     DatabaseIcon,
     FolderIcon,
-    GitBranchIcon,
-    GitCommitIcon,
     GlobeIcon,
-    HammerIcon,
     HardDrivesIcon,
     HeartbeatIcon,
     type Icon,
-    KeyIcon,
     LightningIcon,
     NetworkIcon,
     PulseIcon,
     QueueIcon,
-    SignpostIcon,
-    StackIcon,
+    ShareNetworkIcon,
     TagIcon,
-    UserIcon,
 } from '@phosphor-icons/react';
 import { formatDistanceToNow } from 'date-fns';
 import {
@@ -38,7 +27,6 @@ import {
 } from 'react';
 
 import { cronFrequencyLabel } from '@/components/processes/processes-panel';
-import { usePermission } from '@/hooks/use-permission';
 import { useTeamPath } from '@/hooks/use-team-path';
 import { cn } from '@/lib/utils';
 import { type Backup, type BackupSchedule } from '@/types/backup';
@@ -85,7 +73,7 @@ const DATABASE_TYPE_LABELS: Record<string, string> = {
     postgresql: 'PostgreSQL',
 };
 
-/** How many rows a list card (domains, workers, cron jobs) shows before "+N more". */
+/** How many rows a list card (domains, processes) shows before "+N more". */
 const MAX_LIST_ROWS = 3;
 
 /**
@@ -98,15 +86,10 @@ interface SiteProfile {
     /** How requests reach the site's code. */
     runtime: 'php' | 'octane' | 'static';
     emptyHints: {
-        workers: string | null;
-        cronJobs: string | null;
+        processes: string | null;
         database: string | null;
-        redis: string | null;
+        cache: string | null;
     };
-    /** What Redis is used for, shown beside its title. */
-    redisPurpose: string;
-    /** Whether to show the environment card when no variables are saved. */
-    expectsEnvironment: boolean;
 }
 
 function siteProfile(site: Site): SiteProfile {
@@ -116,89 +99,58 @@ function siteProfile(site: Site): SiteProfile {
         case 'html':
             return {
                 runtime: 'static',
-                emptyHints: {
-                    workers: null,
-                    cronJobs: null,
-                    database: null,
-                    redis: null,
-                },
-                redisPurpose: 'cache',
-                expectsEnvironment: false,
+                emptyHints: { processes: null, database: null, cache: null },
             };
         case 'wordpress':
             return {
                 runtime,
                 emptyHints: {
-                    workers: null,
-                    cronJobs: 'Run wp-cron on a real schedule',
+                    processes: 'Run wp-cron on a real schedule',
                     database: 'WordPress needs a MySQL database',
-                    redis: 'Add an object cache',
+                    cache: 'Add an object cache',
                 },
-                redisPurpose: 'object cache',
-                expectsEnvironment: false,
             };
         case 'symfony':
             return {
                 runtime,
                 emptyHints: {
-                    workers: 'Add a Messenger consumer',
-                    cronJobs: 'Add a scheduled command',
+                    processes: 'Add a Messenger consumer',
                     database: 'Set up a database',
-                    redis: 'For the cache and sessions',
+                    cache: 'Add a cache for sessions',
                 },
-                redisPurpose: 'cache and sessions',
-                expectsEnvironment: true,
             };
         case 'php':
             return {
                 runtime,
                 emptyHints: {
-                    workers: null,
-                    cronJobs: null,
+                    processes: null,
                     database: 'Set up a database',
-                    redis: null,
+                    cache: null,
                 },
-                redisPurpose: 'cache',
-                expectsEnvironment: true,
             };
         default:
             return {
                 runtime,
                 emptyHints: {
-                    workers: 'Add a queue worker',
-                    cronJobs: 'Add the scheduler',
+                    processes: 'Add a queue worker or the scheduler',
                     database: 'Set up a database',
-                    redis: 'For cache and queues',
+                    cache: 'Add a cache for sessions and queues',
                 },
-                redisPurpose: 'cache and queues',
-                expectsEnvironment: true,
             };
     }
 }
 
-type NodeKey =
-    | 'domains'
-    | 'webServer'
-    | 'deployments'
-    | 'app'
-    | 'workers'
-    | 'cronJobs'
-    | 'environment'
-    | 'database'
-    | 'backups'
-    | 'redis';
+type NodeKey = 'domains' | 'app' | 'processes' | 'database' | 'cache';
 
 /**
  * A line between two cards. `across` runs from the right edge of one card to
  * the left edge of the next; `down` runs from the bottom of one card to the
- * top of the one under it; `side` leaves the right edge of a card and comes
- * back into the right edge of a card further down, for a card that isn't
- * directly beneath it.
+ * top of the one under it.
  */
 interface Connection {
     from: NodeKey;
     to: NodeKey;
-    kind: 'across' | 'down' | 'side';
+    kind: 'across' | 'down';
     /** Where on the source's edge the line leaves, from 0 (top) to 1 (bottom). */
     fromAt?: number;
     /** Where on the target's edge the line lands, from 0 (top) to 1 (bottom). */
@@ -206,15 +158,10 @@ interface Connection {
 }
 
 const CONNECTIONS: Connection[] = [
-    { from: 'domains', to: 'webServer', kind: 'across' },
-    { from: 'webServer', to: 'app', kind: 'across', toAt: 0.2 },
-    { from: 'deployments', to: 'app', kind: 'across', toAt: 0.5 },
-    { from: 'environment', to: 'app', kind: 'across', toAt: 0.8 },
-    { from: 'app', to: 'database', kind: 'across', fromAt: 0.3 },
-    { from: 'app', to: 'redis', kind: 'across', fromAt: 0.55 },
-    { from: 'app', to: 'workers', kind: 'down' },
-    { from: 'app', to: 'cronJobs', kind: 'side', fromAt: 0.75 },
-    { from: 'database', to: 'backups', kind: 'down' },
+    { from: 'domains', to: 'app', kind: 'across' },
+    { from: 'app', to: 'processes', kind: 'down' },
+    { from: 'app', to: 'database', kind: 'across', fromAt: 0.35 },
+    { from: 'app', to: 'cache', kind: 'across', fromAt: 0.65 },
 ];
 
 interface SiteMapProps {
@@ -232,24 +179,19 @@ interface SiteMapProps {
     databaseConnection: DatabaseConnection | null;
     usesSqlite: boolean;
     backupSchedule: BackupSchedule | null;
-    backupStorageName: string | null;
     latestBackup: Backup | null;
-    redis: RedisSummary | null;
-    environment: EnvironmentSummary;
+    cache: CacheSummary | null;
     databaseLink: DatabaseLink | null;
 }
 
-export interface RedisSummary {
+/** The cache service (such as Redis) on the site's server. */
+export interface CacheSummary {
+    type: string;
+    type_label: string;
     status: string;
     status_label: string;
     status_color: string;
     version: string | null;
-}
-
-export interface EnvironmentSummary {
-    variables: number;
-    updated_at: string | null;
-    updated_by: string | null;
 }
 
 /** How the site's server reaches a database that lives on another server. */
@@ -260,10 +202,11 @@ export interface DatabaseLink {
 }
 
 /**
- * A canvas of everything a site is wired to, grouped by where it lives: the
- * network in front of it, the server it runs on, and the data it keeps. Each
- * card opens the page that manages that part, so the map is another way in,
- * not a replacement.
+ * A canvas of the resources a site is wired to, grouped by where they live:
+ * the domains in front of it, the server it runs on, and the data it keeps.
+ * Like Laravel Cloud's environment view it shows only things that run or
+ * store something; settings and history stay on their own pages. Each card
+ * opens the page that manages it.
  */
 export function SiteMap({
     site,
@@ -274,14 +217,11 @@ export function SiteMap({
     databaseConnection,
     usesSqlite,
     backupSchedule,
-    backupStorageName,
     latestBackup,
-    redis,
-    environment,
+    cache,
     databaseLink,
 }: SiteMapProps) {
     const teamPath = useTeamPath();
-    const can = usePermission();
     const sitePath = (path: string) =>
         teamPath(`/servers/${server.id}/sites/${site.id}${path}`);
 
@@ -293,18 +233,17 @@ export function SiteMap({
         (cronJob) => cronJob.status !== 'deleting',
     );
     const shows = {
-        environment: profile.expectsEnvironment || environment.variables > 0,
-        workers: workers.length > 0 || profile.emptyHints.workers !== null,
-        cronJobs:
-            liveCronJobs.length > 0 || profile.emptyHints.cronJobs !== null,
+        processes:
+            workers.length > 0 ||
+            liveCronJobs.length > 0 ||
+            profile.emptyHints.processes !== null,
         database: hasDatabase || profile.emptyHints.database !== null,
-        backups: hasDatabase || backupSchedule !== null,
-        // Static files never talk to Redis, even when the server has it.
-        redis:
+        // Static files never use a cache, even when the server has one.
+        cache:
             profile.runtime !== 'static' &&
-            (redis !== null || profile.emptyHints.redis !== null),
+            (cache !== null || profile.emptyHints.cache !== null),
     };
-    const showsData = shows.database || shows.backups || shows.redis;
+    const showsData = shows.database || shows.cache;
 
     return (
         <div
@@ -321,14 +260,7 @@ export function SiteMap({
                 }}
             />
 
-            <div
-                className={cn(
-                    'relative grid items-start gap-6 lg:gap-x-12',
-                    showsData
-                        ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,2.15fr)_minmax(0,1fr)]'
-                        : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]',
-                )}
-            >
+            <div className="relative grid items-start gap-6 lg:grid-cols-3 lg:gap-x-16">
                 <Zone label="Network">
                     <DomainsCard
                         nodeRef={nodeRef('domains')}
@@ -345,52 +277,22 @@ export function SiteMap({
                         .join(' · ')}
                     href={teamPath(`/servers/${server.id}`)}
                 >
-                    <div className="grid gap-4 sm:grid-cols-2 sm:gap-x-8">
-                        <div className="flex min-w-0 flex-col gap-4">
-                            <WebServerCard
-                                nodeRef={nodeRef('webServer')}
-                                site={site}
-                                runtime={profile.runtime}
-                                webServer={server.web_server ?? null}
-                                href={sitePath('/nginx')}
+                    <div className="flex flex-col gap-4">
+                        <AppCard
+                            nodeRef={nodeRef('app')}
+                            site={site}
+                            runtime={profile.runtime}
+                            webServer={server.web_server ?? null}
+                        />
+                        {shows.processes && (
+                            <ProcessesCard
+                                nodeRef={nodeRef('processes')}
+                                workers={workers}
+                                cronJobs={liveCronJobs}
+                                emptyHint={profile.emptyHints.processes}
+                                href={sitePath('/processes')}
                             />
-                            <DeploymentsCard
-                                nodeRef={nodeRef('deployments')}
-                                site={site}
-                                href={sitePath('/deployments')}
-                                editHref={sitePath('/edit')}
-                            />
-                            {shows.environment && (
-                                <EnvironmentCard
-                                    nodeRef={nodeRef('environment')}
-                                    environment={environment}
-                                    href={
-                                        can('view_secrets')
-                                            ? sitePath('/environment')
-                                            : undefined
-                                    }
-                                />
-                            )}
-                        </div>
-                        <div className="flex min-w-0 flex-col gap-4 lg:pr-3">
-                            <AppCard nodeRef={nodeRef('app')} site={site} />
-                            {shows.workers && (
-                                <WorkersCard
-                                    nodeRef={nodeRef('workers')}
-                                    workers={workers}
-                                    emptyHint={profile.emptyHints.workers}
-                                    href={sitePath('/processes')}
-                                />
-                            )}
-                            {shows.cronJobs && (
-                                <CronJobsCard
-                                    nodeRef={nodeRef('cronJobs')}
-                                    cronJobs={liveCronJobs}
-                                    emptyHint={profile.emptyHints.cronJobs}
-                                    href={sitePath('/processes')}
-                                />
-                            )}
-                        </div>
+                        )}
                     </div>
                 </Zone>
 
@@ -403,25 +305,17 @@ export function SiteMap({
                                     connection={databaseConnection}
                                     link={databaseLink}
                                     usesSqlite={usesSqlite}
+                                    backupSchedule={backupSchedule}
+                                    latestBackup={latestBackup}
                                     emptyHint={profile.emptyHints.database}
                                     href={sitePath('/database')}
                                 />
                             )}
-                            {shows.backups && (
-                                <BackupsCard
-                                    nodeRef={nodeRef('backups')}
-                                    schedule={backupSchedule}
-                                    storageName={backupStorageName}
-                                    latestBackup={latestBackup}
-                                    href={sitePath('/database')}
-                                />
-                            )}
-                            {shows.redis && (
-                                <RedisCard
-                                    nodeRef={nodeRef('redis')}
-                                    redis={redis}
-                                    purpose={profile.redisPurpose}
-                                    emptyHint={profile.emptyHints.redis}
+                            {shows.cache && (
+                                <CacheCard
+                                    nodeRef={nodeRef('cache')}
+                                    cache={cache}
+                                    emptyHint={profile.emptyHints.cache}
                                     serverName={server.name}
                                     href={teamPath(`/servers/${server.id}`)}
                                 />
@@ -447,8 +341,8 @@ export function SiteMap({
                             // gets a dashed line, so it stands out.
                             strokeDasharray={
                                 path.key === 'app-database' &&
-                                databaseLink?.network !== 'private' &&
-                                databaseLink !== null
+                                databaseLink !== null &&
+                                databaseLink.network !== 'private'
                                     ? '4 3'
                                     : undefined
                             }
@@ -504,40 +398,31 @@ function useConnectorPaths() {
                 continue;
             }
 
-            const fromY = from.top + from.height * (connection.fromAt ?? 0.5);
-            const toY = to.top + to.height * (connection.toAt ?? 0.5);
+            const key = `${connection.from}-${connection.to}`;
 
             if (connection.kind === 'down') {
                 next.push({
-                    key: `${connection.from}-${connection.to}`,
+                    key,
                     d: roundedPath([
                         [from.centerX, from.bottom],
                         [from.centerX, to.top],
                     ]),
                 });
-            } else if (connection.kind === 'side') {
-                const outside = Math.max(from.right, to.right) + 12;
-                next.push({
-                    key: `${connection.from}-${connection.to}`,
-                    d: roundedPath([
-                        [from.right, fromY],
-                        [outside, fromY],
-                        [outside, toY],
-                        [to.right, toY],
-                    ]),
-                });
-            } else {
-                const middle = (from.right + to.left) / 2;
-                next.push({
-                    key: `${connection.from}-${connection.to}`,
-                    d: roundedPath([
-                        [from.right, fromY],
-                        [middle, fromY],
-                        [middle, toY],
-                        [to.left, toY],
-                    ]),
-                });
+                continue;
             }
+
+            const fromY = from.top + from.height * (connection.fromAt ?? 0.5);
+            const toY = to.top + to.height * (connection.toAt ?? 0.5);
+            const middle = (from.right + to.left) / 2;
+            next.push({
+                key,
+                d: roundedPath([
+                    [from.right, fromY],
+                    [middle, fromY],
+                    [middle, toY],
+                    [to.left, toY],
+                ]),
+            });
         }
 
         const signature = (list: { key: string; d: string }[]) =>
@@ -793,14 +678,35 @@ function capitalize(value: string): string {
     return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+function relativeTime(iso: string): string {
+    return formatDistanceToNow(new Date(iso), { addSuffix: true });
+}
+
+/**
+ * A short, readable name for a cron job: "Scheduler" for Laravel's scheduler,
+ * the artisan command for other artisan jobs, and the command itself
+ * otherwise, in code type.
+ */
+function cronJobLabel(command: string): ReactNode {
+    if (command.includes('schedule:run')) {
+        return 'Scheduler';
+    }
+
+    const artisanCommand = command.match(/artisan\s+([\w:-]+)/)?.[1];
+
+    return (
+        <span className="font-mono text-xs">{artisanCommand ?? command}</span>
+    );
+}
+
 const SSL_STATUS: Record<
     SiteDomain['ssl_status'],
     { health: Health; label: string }
 > = {
-    valid: { health: 'good', label: 'SSL valid' },
-    expiring_soon: { health: 'warning', label: 'Expiring' },
-    expired: { health: 'bad', label: 'Expired' },
-    none: { health: 'idle', label: 'No SSL' },
+    valid: { health: 'good', label: 'HTTPS' },
+    expiring_soon: { health: 'warning', label: 'SSL expiring' },
+    expired: { health: 'bad', label: 'SSL expired' },
+    none: { health: 'idle', label: 'No HTTPS' },
 };
 
 function DomainsCard({
@@ -828,7 +734,7 @@ function DomainsCard({
         >
             {shown.length === 0 ? (
                 <Row icon={GlobeIcon} label={site.domain}>
-                    <Status health="idle">No SSL</Status>
+                    <Status health="idle">No HTTPS</Status>
                 </Row>
             ) : (
                 shown.map((domain) => (
@@ -856,137 +762,28 @@ function DomainsCard({
     );
 }
 
-const RUNTIME_HANDLERS: Record<SiteProfile['runtime'], string> = {
-    php: 'PHP-FPM',
-    octane: 'Octane',
-    static: 'Static files',
-};
-
-function WebServerCard({
-    nodeRef,
-    site,
-    runtime,
-    webServer,
-    href,
-}: {
-    nodeRef: RefCallback<HTMLElement>;
-    site: Site;
-    runtime: SiteProfile['runtime'];
-    webServer: string | null;
-    href: string;
-}) {
-    return (
-        <MapCard
-            nodeRef={nodeRef}
-            title="Web server"
-            name={WEB_SERVER_LABELS[webServer ?? '']}
-            href={href}
-        >
-            <Row icon={LightningIcon} label="Serves with">
-                {RUNTIME_HANDLERS[runtime]}
-            </Row>
-            {runtime === 'static' && (
-                <Row icon={SignpostIcon} label="Single-page app">
-                    <Status health={site.single_page_app ? 'good' : 'idle'}>
-                        {site.single_page_app ? 'On' : 'Off'}
-                    </Status>
-                </Row>
-            )}
-            {runtime === 'octane' && (
-                <Row icon={CpuIcon} label="App port">
-                    {site.app_port}
-                </Row>
-            )}
-            {runtime === 'php' && (
-                <Row icon={CodeIcon} label="PHP">
-                    {site.php_version}
-                </Row>
-            )}
-            <Row icon={FolderIcon} label="Web root" mono>
-                {site.web_root.split('/').slice(-2).join('/')}
-            </Row>
-        </MapCard>
-    );
-}
-
-function DeploymentsCard({
-    nodeRef,
-    site,
-    href,
-    editHref,
-}: {
-    nodeRef: RefCallback<HTMLElement>;
-    site: Site;
-    href: string;
-    editHref: string;
-}) {
-    if (!site.repository) {
-        return (
-            <MapCard
-                nodeRef={nodeRef}
-                title="Deployments"
-                href={editHref}
-                empty
-            >
-                <EmptyHint>Connect a repository</EmptyHint>
-            </MapCard>
-        );
+function runtimeLabel(site: Site, runtime: SiteProfile['runtime']): string {
+    if (runtime === 'static') {
+        return site.single_page_app ? 'Single-page app' : 'Static files';
     }
 
-    const deployment = site.latest_deployment;
+    if (runtime === 'octane') {
+        return `Octane · port ${site.app_port}`;
+    }
 
-    return (
-        <MapCard
-            nodeRef={nodeRef}
-            title="Deployments"
-            name={
-                <span className="font-mono text-xs">
-                    {site.short_repository}
-                </span>
-            }
-            href={href}
-        >
-            <Row icon={GitBranchIcon} label="Branch" mono>
-                {site.branch}
-            </Row>
-            {site.build_command && (
-                <Row icon={HammerIcon} label="Build" mono>
-                    {site.build_command}
-                </Row>
-            )}
-            <Row icon={ArrowsClockwiseIcon} label="Auto deploy">
-                <Status health={site.auto_deploy ? 'good' : 'idle'}>
-                    {site.auto_deploy ? 'Enabled' : 'Off'}
-                </Status>
-            </Row>
-            <Row icon={GitCommitIcon} label="Last deploy">
-                {deployment ? (
-                    <Status
-                        health={COLOR_HEALTH[deployment.status_color] ?? 'idle'}
-                    >
-                        {deployment.status === 'running'
-                            ? 'Deploying'
-                            : deployment.finished_at
-                              ? formatDistanceToNow(
-                                    new Date(deployment.finished_at),
-                                    { addSuffix: true },
-                                )
-                              : deployment.status_label}
-                    </Status>
-                ) : (
-                    <span className="text-muted-foreground">Never</span>
-                )}
-            </Row>
-        </MapCard>
-    );
+    return `PHP ${site.php_version}`;
 }
 
 function AppCard({
     nodeRef,
     site,
+    runtime,
+    webServer,
 }: {
     nodeRef: RefCallback<HTMLElement>;
     site: Site;
+    runtime: SiteProfile['runtime'];
+    webServer: string | null;
 }) {
     const uptimeHealth: Health = site.open_incident
         ? 'bad'
@@ -1006,8 +803,13 @@ function AppCard({
                         : (site.uptime_status_label ?? 'Not checked')}
                 </Status>
             </Row>
-            <Row icon={StackIcon} label="Framework">
-                {site.framework_label ?? '—'}
+            {webServer && WEB_SERVER_LABELS[webServer] && (
+                <Row icon={ShareNetworkIcon} label="Web server">
+                    {WEB_SERVER_LABELS[webServer]}
+                </Row>
+            )}
+            <Row icon={CodeIcon} label="Runtime">
+                {runtimeLabel(site, runtime)}
             </Row>
         </MapCard>
     );
@@ -1025,84 +827,60 @@ function workerHealth(status: string): Health {
     return ['stopped', 'disabled'].includes(status) ? 'idle' : 'busy';
 }
 
-function WorkersCard({
+/** The site's queue workers and cron jobs, as on its Processes tab. */
+function ProcessesCard({
     nodeRef,
     workers,
+    cronJobs,
     emptyHint,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
     workers: Worker[];
-    emptyHint: string | null;
-    href: string;
-}) {
-    if (workers.length === 0) {
-        return (
-            <MapCard nodeRef={nodeRef} title="Workers" href={href} empty>
-                <EmptyHint>{emptyHint ?? 'Add a worker'}</EmptyHint>
-            </MapCard>
-        );
-    }
-
-    const shown = workers.slice(0, MAX_LIST_ROWS);
-
-    return (
-        <MapCard
-            nodeRef={nodeRef}
-            title="Workers"
-            name={String(workers.length)}
-            href={href}
-        >
-            {shown.map((worker) => (
-                <Row key={worker.id} icon={QueueIcon} label={worker.name}>
-                    <Status health={workerHealth(worker.status)}>
-                        {capitalize(worker.status)}
-                    </Status>
-                </Row>
-            ))}
-            <MoreRow count={workers.length - shown.length} />
-        </MapCard>
-    );
-}
-
-function CronJobsCard({
-    nodeRef,
-    cronJobs: live,
-    emptyHint,
-    href,
-}: {
-    nodeRef: RefCallback<HTMLElement>;
     /** The site's cron jobs, leaving out any being deleted. */
     cronJobs: CronJob[];
     emptyHint: string | null;
     href: string;
 }) {
-    if (live.length === 0) {
+    const total = workers.length + cronJobs.length;
+
+    if (total === 0) {
         return (
-            <MapCard nodeRef={nodeRef} title="Cron jobs" href={href} empty>
-                <EmptyHint>{emptyHint ?? 'Add a scheduled job'}</EmptyHint>
+            <MapCard nodeRef={nodeRef} title="Processes" href={href} empty>
+                <EmptyHint>{emptyHint ?? 'Add a worker'}</EmptyHint>
             </MapCard>
         );
     }
 
-    const shown = live.slice(0, MAX_LIST_ROWS);
+    const shownWorkers = workers.slice(0, MAX_LIST_ROWS);
+    const shownCronJobs = cronJobs.slice(
+        0,
+        Math.max(MAX_LIST_ROWS - shownWorkers.length, 1),
+    );
 
     return (
         <MapCard
             nodeRef={nodeRef}
-            title="Cron jobs"
-            name={String(live.length)}
+            title="Processes"
+            name={String(total)}
             href={href}
         >
-            {shown.map((cronJob) => (
+            {shownWorkers.map((worker) => (
                 <Row
-                    key={cronJob.id}
+                    key={`worker-${worker.id}`}
+                    icon={QueueIcon}
+                    label={worker.name}
+                >
+                    <Status health={workerHealth(worker.status)}>
+                        {capitalize(worker.status)}
+                    </Status>
+                </Row>
+            ))}
+            {shownCronJobs.map((cronJob) => (
+                <Row
+                    key={`cron-${cronJob.id}`}
                     icon={ClockIcon}
-                    label={
-                        <span className="font-mono text-xs">
-                            {cronJob.command}
-                        </span>
-                    }
+                    label={cronJobLabel(cronJob.command)}
                 >
                     <span
                         className={cn(
@@ -1115,7 +893,9 @@ function CronJobsCard({
                     </span>
                 </Row>
             ))}
-            <MoreRow count={live.length - shown.length} />
+            <MoreRow
+                count={total - shownWorkers.length - shownCronJobs.length}
+            />
         </MapCard>
     );
 }
@@ -1125,19 +905,71 @@ const LINK_LABELS: Record<string, string> = {
     public: 'Public internet',
 };
 
+/** The backups row of the database card: its schedule and the last run. */
+function BackupsRow({
+    schedule,
+    latestBackup,
+}: {
+    schedule: BackupSchedule | null;
+    latestBackup: Backup | null;
+}) {
+    if (!schedule || !schedule.enabled) {
+        return (
+            <Row icon={ArchiveIcon} label="Backups">
+                <Status health="idle">{schedule ? 'Paused' : 'Off'}</Status>
+            </Row>
+        );
+    }
+
+    const frequency = capitalize(schedule.frequency);
+
+    if (latestBackup?.status === 'failed') {
+        return (
+            <Row icon={ArchiveIcon} label="Backups">
+                <Status health="bad">Last one failed</Status>
+            </Row>
+        );
+    }
+
+    return (
+        <Row icon={ArchiveIcon} label="Backups">
+            <Status
+                health={
+                    !latestBackup
+                        ? 'idle'
+                        : latestBackup.status === 'completed'
+                          ? 'good'
+                          : 'busy'
+                }
+            >
+                {latestBackup?.finished_at
+                    ? `${frequency} · ${relativeTime(latestBackup.finished_at)}`
+                    : latestBackup
+                      ? `${frequency} · running`
+                      : frequency}
+            </Status>
+        </Row>
+    );
+}
+
 function DatabaseCard({
     nodeRef,
     connection,
     link,
     usesSqlite,
+    backupSchedule,
+    latestBackup,
     emptyHint,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
     connection: DatabaseConnection | null;
+    /** Set only when the database lives on another server. */
     link: DatabaseLink | null;
-    emptyHint: string | null;
     usesSqlite: boolean;
+    backupSchedule: BackupSchedule | null;
+    latestBackup: Backup | null;
+    emptyHint: string | null;
     href: string;
 }) {
     if (connection) {
@@ -1159,27 +991,29 @@ function DatabaseCard({
                         connection.server.database_type ?? ''
                     ] ?? '—'}
                 </Row>
-                <Row icon={HardDrivesIcon} label="Server">
-                    {connection.server.name}
-                </Row>
                 {link && (
-                    <Row icon={NetworkIcon} label="Reached over">
-                        <Status
-                            health={
-                                link.status !== 'active'
-                                    ? link.status === 'pending'
-                                        ? 'busy'
-                                        : 'bad'
-                                    : link.network === 'private'
-                                      ? 'good'
-                                      : 'warning'
-                            }
-                        >
-                            {link.status === 'active' && link.network
-                                ? LINK_LABELS[link.network]
-                                : link.status_label}
-                        </Status>
-                    </Row>
+                    <>
+                        <Row icon={HardDrivesIcon} label="Server">
+                            {connection.server.name}
+                        </Row>
+                        <Row icon={NetworkIcon} label="Reached over">
+                            <Status
+                                health={
+                                    link.status !== 'active'
+                                        ? link.status === 'pending'
+                                            ? 'busy'
+                                            : 'bad'
+                                        : link.network === 'private'
+                                          ? 'good'
+                                          : 'warning'
+                                }
+                            >
+                                {link.status === 'active' && link.network
+                                    ? LINK_LABELS[link.network]
+                                    : link.status_label}
+                            </Status>
+                        </Row>
+                    </>
                 )}
                 <Row icon={PulseIcon} label="Status">
                     <Status
@@ -1194,6 +1028,10 @@ function DatabaseCard({
                         {capitalize(status)}
                     </Status>
                 </Row>
+                <BackupsRow
+                    schedule={backupSchedule}
+                    latestBackup={latestBackup}
+                />
             </MapCard>
         );
     }
@@ -1206,12 +1044,13 @@ function DatabaseCard({
                 name="SQLite"
                 href={href}
             >
-                <Row icon={DatabaseIcon} label="Type">
-                    SQLite
-                </Row>
                 <Row icon={FolderIcon} label="Location">
                     Site folder
                 </Row>
+                <BackupsRow
+                    schedule={backupSchedule}
+                    latestBackup={latestBackup}
+                />
             </MapCard>
         );
     }
@@ -1223,144 +1062,44 @@ function DatabaseCard({
     );
 }
 
-function BackupsCard({
+function CacheCard({
     nodeRef,
-    schedule,
-    storageName,
-    latestBackup,
-    href,
-}: {
-    nodeRef: RefCallback<HTMLElement>;
-    schedule: BackupSchedule | null;
-    storageName: string | null;
-    latestBackup: Backup | null;
-    href: string;
-}) {
-    if (!schedule) {
-        return (
-            <MapCard nodeRef={nodeRef} title="Backups" href={href} empty>
-                <EmptyHint>Turn on backups</EmptyHint>
-            </MapCard>
-        );
-    }
-
-    const frequency = capitalize(schedule.frequency);
-
-    const lastHealth: Health = !latestBackup
-        ? 'idle'
-        : latestBackup.status === 'failed'
-          ? 'bad'
-          : latestBackup.status === 'completed'
-            ? 'good'
-            : 'busy';
-
-    return (
-        <MapCard
-            nodeRef={nodeRef}
-            title="Backups"
-            name={schedule.enabled ? frequency : 'Paused'}
-            href={href}
-        >
-            <Row icon={CalendarIcon} label="Schedule">
-                <Status health={schedule.enabled ? 'good' : 'idle'}>
-                    {schedule.enabled ? frequency : 'Paused'}
-                </Status>
-            </Row>
-            {storageName && (
-                <Row icon={CloudIcon} label="Storage">
-                    {storageName}
-                </Row>
-            )}
-            <Row icon={ArchiveIcon} label="Last backup">
-                <Status health={lastHealth}>
-                    {!latestBackup
-                        ? 'None yet'
-                        : latestBackup.status === 'failed'
-                          ? 'Failed'
-                          : latestBackup.finished_at
-                            ? formatDistanceToNow(
-                                  new Date(latestBackup.finished_at),
-                                  { addSuffix: true },
-                              )
-                            : 'Running'}
-                </Status>
-            </Row>
-        </MapCard>
-    );
-}
-
-function EnvironmentCard({
-    nodeRef,
-    environment,
-    href,
-}: {
-    nodeRef: RefCallback<HTMLElement>;
-    environment: EnvironmentSummary;
-    href?: string;
-}) {
-    return (
-        <MapCard nodeRef={nodeRef} title="Environment" name=".env" href={href}>
-            <Row icon={KeyIcon} label="Variables">
-                {environment.variables}
-            </Row>
-            <Row icon={ClockCounterClockwiseIcon} label="Last change">
-                {environment.updated_at ? (
-                    formatDistanceToNow(new Date(environment.updated_at), {
-                        addSuffix: true,
-                    })
-                ) : (
-                    <span className="text-muted-foreground">Never</span>
-                )}
-            </Row>
-            {environment.updated_by && (
-                <Row icon={UserIcon} label="Changed by">
-                    {environment.updated_by}
-                </Row>
-            )}
-        </MapCard>
-    );
-}
-
-function RedisCard({
-    nodeRef,
-    redis,
-    purpose,
+    cache,
     emptyHint,
     serverName,
     href,
 }: {
     nodeRef: RefCallback<HTMLElement>;
-    redis: RedisSummary | null;
-    purpose: string;
+    cache: CacheSummary | null;
     emptyHint: string | null;
     serverName: string;
     href: string;
 }) {
-    if (!redis) {
+    if (!cache) {
         return (
-            <MapCard nodeRef={nodeRef} title="Redis" href={href} empty>
+            <MapCard nodeRef={nodeRef} title="Cache" href={href} empty>
                 <EmptyHint>
-                    {emptyHint ?? `Not installed on ${serverName}`}
+                    {emptyHint ?? `No cache on ${serverName}`}
                 </EmptyHint>
             </MapCard>
         );
     }
 
     return (
-        <MapCard nodeRef={nodeRef} title="Redis" name={purpose} href={href}>
+        <MapCard nodeRef={nodeRef} title="Cache" href={href}>
+            <Row icon={LightningIcon} label="Type">
+                {cache.type_label}
+            </Row>
             <Row icon={PulseIcon} label="Status">
-                <Status health={COLOR_HEALTH[redis.status_color] ?? 'idle'}>
-                    {redis.status_label}
+                <Status health={COLOR_HEALTH[cache.status_color] ?? 'idle'}>
+                    {cache.status_label}
                 </Status>
             </Row>
-            {redis.version && (
+            {cache.version && (
                 <Row icon={TagIcon} label="Version">
-                    {redis.version}
+                    {cache.version}
                 </Row>
             )}
-            <Row icon={HardDrivesIcon} label="Server">
-                {serverName}
-            </Row>
         </MapCard>
     );
 }

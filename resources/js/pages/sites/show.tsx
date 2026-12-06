@@ -19,9 +19,8 @@ import { cronFrequencyLabel } from '@/components/processes/processes-panel';
 import { ProvisioningStepTimeline } from '@/components/provisioning-step-timeline';
 import { FrameworkLabel } from '@/components/sites/framework-icon';
 import {
+    type CacheSummary,
     type DatabaseLink,
-    type EnvironmentSummary,
-    type RedisSummary,
     SiteMap,
 } from '@/components/sites/site-map';
 import { SiteStatusBadge } from '@/components/sites/site-status-badge';
@@ -84,10 +83,8 @@ interface Props {
     usesSqlite: boolean;
     domains: { data: SiteDomain[] };
     backupSchedule: { data: BackupSchedule } | null;
-    backupStorageName: string | null;
     latestBackup: { data: Backup } | null;
-    redis: RedisSummary | null;
-    environmentSummary: EnvironmentSummary;
+    cache: CacheSummary | null;
     databaseLink: DatabaseLink | null;
 }
 
@@ -100,10 +97,8 @@ export default function SitesShow({
     usesSqlite,
     domains,
     backupSchedule,
-    backupStorageName,
     latestBackup,
-    redis,
-    environmentSummary,
+    cache,
     databaseLink,
 }: Props) {
     const { currentTeam, errors, plan } = usePage<
@@ -719,10 +714,8 @@ export default function SitesShow({
                             databaseConnection={databaseConnection}
                             usesSqlite={usesSqlite}
                             backupSchedule={backupSchedule?.data ?? null}
-                            backupStorageName={backupStorageName}
                             latestBackup={latestBackup?.data ?? null}
-                            redis={redis}
-                            environment={environmentSummary}
+                            cache={cache}
                             databaseLink={databaseLink}
                         />
 
