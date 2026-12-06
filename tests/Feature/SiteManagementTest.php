@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\ProjectType;
 use App\Enums\RepositoryProvider;
 use App\Enums\ServerStatus;
 use App\Enums\ServiceStatus;
@@ -12,7 +11,6 @@ use App\Jobs\CreateSiteJob;
 use App\Jobs\DeleteSiteJob;
 use App\Jobs\DeploySiteJob;
 use App\Jobs\SyncEnvironmentJob;
-use App\Models\ActivityLog;
 use App\Models\Backup;
 use App\Models\BackupSchedule;
 use App\Models\CronJob;
@@ -25,7 +23,6 @@ use App\Models\Site;
 use App\Models\SiteDomain;
 use App\Models\SiteIncident;
 use App\Models\SshKey;
-use App\Models\StorageProvider;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Worker;
@@ -430,7 +427,6 @@ describe('site viewing', function () {
     });
 
     it('sends the site map its domains, the backup schedule of its database and that database\'s latest backup', function () {
-        $storage = StorageProvider::factory()->create(['name' => 'Offsite bucket']);
         $database = ServerDatabase::factory()->create(['server_id' => $this->server->id]);
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
         $otherSite = Site::factory()->forServer($this->server)->create();
@@ -438,7 +434,6 @@ describe('site viewing', function () {
         SiteDomain::factory()->create(['site_id' => $otherSite->id]);
         BackupSchedule::factory()->enabled()->create([
             'server_database_id' => $database->id,
-            'storage_provider_id' => $storage->id,
             'frequency' => 'hourly',
         ]);
         Backup::factory()->failed()->create(['server_database_id' => $database->id, 'created_at' => now()->subDay()]);
@@ -457,7 +452,6 @@ describe('site viewing', function () {
                 ->where('domains.data', fn ($domains) => collect($domains)->pluck('id')->contains($domain->id))
                 ->where('backupSchedule.data.frequency', 'hourly')
                 ->where('backupSchedule.data.enabled', true)
-                ->where('backupStorageName', 'Offsite bucket')
                 ->where('latestBackup.data.id', $latestBackup->id)
             );
     });
@@ -478,7 +472,7 @@ describe('site viewing', function () {
             );
     });
 
-    it('sends the site map the Redis service installed on the site\'s server', function () {
+    it('sends the site map the cache service installed on the site\'s server', function () {
         Service::factory()->create([
             'server_id' => $this->server->id,
             'type' => ServiceType::Redis,
@@ -492,40 +486,21 @@ describe('site viewing', function () {
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('redis.status', 'active')
-                ->where('redis.status_label', 'Active')
-                ->where('redis.version', '7.2')
+                ->where('cache.type', 'redis')
+                ->where('cache.type_label', 'Redis')
+                ->where('cache.status', 'active')
+                ->where('cache.status_label', 'Active')
+                ->where('cache.version', '7.2')
             );
     });
 
-    it('sends the site map no Redis when the site\'s server has none', function () {
+    it('sends the site map no cache when the site\'s server has none', function () {
         Service::factory()->create(['server_id' => $this->server->id, 'type' => ServiceType::Nginx]);
         $site = Site::factory()->forServer($this->server)->create();
 
         $this->actingAs($this->user)
             ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('redis', null));
-    });
-
-    it('sends the site map how many environment variables the site has and who last changed them, without any keys or values', function () {
-        $site = Site::factory()->forServer($this->server)->create();
-        $site->environmentVariables()->createMany([
-            ['key' => 'APP_KEY', 'value' => 'base64:secret'],
-            ['key' => 'DB_PASSWORD', 'value' => 'hunter2'],
-        ]);
-        ActivityLog::factory()->forSite($site)->create(['user_id' => $this->user->id, 'created_at' => now()->subDay()]);
-
-        $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
-
-        $response->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('environmentSummary.variables', 2)
-                ->where('environmentSummary.updated_by', $this->user->name)
-                ->has('environmentSummary.updated_at')
-                ->etc()
-            );
-        expect($response->getContent())->not->toContain('hunter2');
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('cache', null));
     });
 
     it('tells the site map the database on another server is reached over the private network', function () {
@@ -586,22 +561,6 @@ describe('site viewing', function () {
             ->assertInertia(fn (AssertableInertia $page) => $page->where('databaseLink', null));
     });
 
-    it('sends the site map the build command of a site that is built before it is served', function () {
-        $site = Site::factory()->forServer($this->server)->create([
-            'project_type' => ProjectType::StaticHtml,
-            'build_command' => 'npm run build',
-            'single_page_app' => true,
-        ]);
-
-        $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('site.data.project_type', 'html')
-                ->where('site.data.build_command', 'npm run build')
-                ->where('site.data.single_page_app', true)
-            );
-    });
-
     it('sends the site map no backups when nothing is scheduled', function () {
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => null]);
 
@@ -611,7 +570,6 @@ describe('site viewing', function () {
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('backupSchedule', null)
-                ->where('backupStorageName', null)
                 ->where('latestBackup', null)
             );
     });

@@ -8,7 +8,6 @@ use App\Actions\Sites\DeleteSiteAction;
 use App\Actions\Sites\SetDeployOnPushAction;
 use App\Actions\Sites\SetOctaneAction;
 use App\Data\SiteData;
-use App\Enums\ActivityEvent;
 use App\Enums\Framework;
 use App\Enums\OctaneServer;
 use App\Enums\RepositoryProvider;
@@ -157,8 +156,8 @@ class SiteController extends Controller
             'deployScript',
             'deployments' => fn ($q) => $q->with('user')->latest()->limit(10),
             'serverDatabase.server',
-            'serverDatabase.backupSchedule.storageProvider',
-            'backupSchedule.storageProvider',
+            'serverDatabase.backupSchedule',
+            'backupSchedule',
             'domains',
         ]);
 
@@ -187,53 +186,33 @@ class SiteController extends Controller
                 $backupSchedule ? new BackupScheduleResource($backupSchedule) : null,
                 on: $backupStatusChanged,
             ),
-            'backupStorageName' => $backupSchedule?->storageProvider?->name,
             'latestBackup' => Inertia::live(
                 $latestBackup ? new BackupResource($latestBackup) : null,
                 on: $backupStatusChanged,
             ),
-            'redis' => $this->redisSummary($server),
-            'environmentSummary' => $this->environmentSummary($site),
+            'cache' => $this->cacheSummary($server),
             'databaseLink' => $this->databaseLink($server, $database),
         ]);
     }
 
     /**
-     * The Redis service installed on the site's server, for the site map.
+     * The cache service (such as Redis) installed on the site's server, for
+     * the site map.
      *
-     * @return array{status: string, status_label: string, status_color: string, version: ?string}|null
+     * @return array{type: string, type_label: string, status: string, status_label: string, status_color: string, version: ?string}|null
      */
-    private function redisSummary(Server $server): ?array
+    private function cacheSummary(Server $server): ?array
     {
-        $redis = $server->installedServices()->where('type', ServiceType::Redis)->first();
+        $cache = $server->installedServices()->whereIn('type', ServiceType::caches())->first();
 
-        return $redis ? [
-            'status' => $redis->status->value,
-            'status_label' => $redis->status->label(),
-            'status_color' => $redis->status->color(),
-            'version' => $redis->installed_version ?? $redis->version,
+        return $cache ? [
+            'type' => $cache->type->value,
+            'type_label' => $cache->type->label(),
+            'status' => $cache->status->value,
+            'status_label' => $cache->status->label(),
+            'status_color' => $cache->status->color(),
+            'version' => $cache->installed_version ?? $cache->version,
         ] : null;
-    }
-
-    /**
-     * How many environment variables the site has and when they last changed,
-     * for the site map. Key names and values are left out: this is shown to
-     * members who aren't allowed to see secrets.
-     *
-     * @return array{variables: int, updated_at: ?string, updated_by: ?string}
-     */
-    private function environmentSummary(Site $site): array
-    {
-        $lastUpdate = $site->activityLogs()
-            ->where('event', ActivityEvent::SiteEnvironmentUpdated)
-            ->with('user:id,name')
-            ->first();
-
-        return [
-            'variables' => $site->environmentVariables()->count(),
-            'updated_at' => $lastUpdate?->created_at?->toIso8601String(),
-            'updated_by' => $lastUpdate?->user?->name,
-        ];
     }
 
     /**
