@@ -151,17 +151,13 @@ interface Connection {
     from: NodeKey;
     to: NodeKey;
     kind: 'across' | 'down';
-    /** Where on the source's edge the line leaves, from 0 (top) to 1 (bottom). */
-    fromAt?: number;
-    /** Where on the target's edge the line lands, from 0 (top) to 1 (bottom). */
-    toAt?: number;
 }
 
 const CONNECTIONS: Connection[] = [
     { from: 'domains', to: 'app', kind: 'across' },
     { from: 'app', to: 'processes', kind: 'down' },
-    { from: 'app', to: 'database', kind: 'across', fromAt: 0.35 },
-    { from: 'app', to: 'cache', kind: 'across', fromAt: 0.65 },
+    { from: 'app', to: 'database', kind: 'across' },
+    { from: 'app', to: 'cache', kind: 'across' },
 ];
 
 interface SiteMapProps {
@@ -375,15 +371,21 @@ function useConnectorPaths() {
 
         const origin = canvas.getBoundingClientRect();
         const box = (key: NodeKey) => {
-            const rect = nodes.current.get(key)?.getBoundingClientRect();
+            const node = nodes.current.get(key);
+            const rect = node?.getBoundingClientRect();
+            // The card's first row is its title line; lines meet it there.
+            const header = (
+                node?.firstElementChild ?? node
+            )?.getBoundingClientRect();
 
-            return rect
+            return rect && header
                 ? {
                       left: rect.left - origin.left,
                       right: rect.right - origin.left,
                       top: rect.top - origin.top,
                       bottom: rect.bottom - origin.top,
-                      height: rect.height,
+                      headerTop: header.top - origin.top,
+                      headerBottom: header.bottom - origin.top,
                       centerX: rect.left - origin.left + rect.width / 2,
                   }
                 : null;
@@ -416,8 +418,8 @@ function useConnectorPaths() {
                 continue;
             }
 
-            const fromY = from.top + from.height * (connection.fromAt ?? 0.5);
-            const toY = to.top + to.height * (connection.toAt ?? 0.5);
+            const fromY = (from.headerTop + from.headerBottom) / 2;
+            const toY = (to.headerTop + to.headerBottom) / 2;
             const middle = (from.right + to.left) / 2;
 
             const trunk = trunks.get(connection.from);
@@ -433,16 +435,12 @@ function useConnectorPaths() {
                 continue;
             }
 
-            // When the two cards share enough height, run one straight line
-            // through that shared band instead of stepping between them.
-            const inset = 16;
-            const sharedTop = Math.max(from.top, to.top) + inset;
-            const sharedBottom = Math.min(from.bottom, to.bottom) - inset;
+            // When the two title lines sit level, run one straight line
+            // through the height they share instead of stepping between them.
+            const sharedTop = Math.max(from.headerTop, to.headerTop);
+            const sharedBottom = Math.min(from.headerBottom, to.headerBottom);
             if (sharedTop <= sharedBottom) {
-                const y = Math.min(
-                    Math.max((fromY + toY) / 2, sharedTop),
-                    sharedBottom,
-                );
+                const y = (sharedTop + sharedBottom) / 2;
                 trunks.set(connection.from, { x: middle, y });
                 next.push({
                     key,
