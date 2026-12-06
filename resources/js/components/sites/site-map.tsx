@@ -413,6 +413,27 @@ function useConnectorPaths() {
 
             const fromY = from.top + from.height * (connection.fromAt ?? 0.5);
             const toY = to.top + to.height * (connection.toAt ?? 0.5);
+
+            // When the two cards share enough height, run one straight line
+            // through that shared band instead of stepping between them.
+            const inset = 16;
+            const sharedTop = Math.max(from.top, to.top) + inset;
+            const sharedBottom = Math.min(from.bottom, to.bottom) - inset;
+            if (sharedTop <= sharedBottom) {
+                const y = Math.min(
+                    Math.max((fromY + toY) / 2, sharedTop),
+                    sharedBottom,
+                );
+                next.push({
+                    key,
+                    d: roundedPath([
+                        [from.right, y],
+                        [to.left, y],
+                    ]),
+                });
+                continue;
+            }
+
             const middle = (from.right + to.left) / 2;
             next.push({
                 key,
