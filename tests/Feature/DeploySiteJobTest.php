@@ -14,11 +14,13 @@ use App\Models\Deployment;
 use App\Models\DeployScript;
 use App\Models\Server;
 use App\Models\Site;
+use App\Models\SourceControlAccount;
 use App\Models\Worker;
 use App\Services\Ssh\SshConnection;
 use App\Services\Ssh\SshService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -558,4 +560,46 @@ it('finishes the deployment and logs a warning when a worker cannot be restarted
     expect($deployment->fresh()->status)->toBe(DeploymentStatus::Finished);
     expect($deployment->logs()->where('type', 'error')->pluck('message')->all())
         ->toBe(['[WARNING] Could not restart worker "queue": no such process']);
+});
+
+it('shows the branch\'s latest commit from the start of a manual deployment, before the release is built', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    Http::fake(['api.github.com/repos/acme/app/commits/main' => Http::response([
+        'sha' => 'feedface1234', 'commit' => ['message' => "Fix the login page\n\nDetails", 'author' => ['name' => 'Jane Developer']],
+    ])]);
+    $this->site->update(['source_control_account_id' => SourceControlAccount::factory()->github()->create()->id]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create(['commit_hash' => null, 'commit_message' => null, 'commit_author' => null]);
+
+    // The script fails, so the release never reports its own commit: what's left is what was known up front.
+    $service = deploySshServiceMock(deployConnectionMock(exitCode: 1));
+    expect(fn () => (new DeploySiteJob($deployment))->handle($service))->toThrow(DeploymentFailedException::class);
+
+    expect($deployment->refresh()->only('commit_hash', 'commit_message', 'commit_author'))->toBe([
+        'commit_hash' => 'feedface1234',
+        'commit_message' => 'Fix the login page',
+        'commit_author' => 'Jane Developer',
+    ]);
+});
+
+it('keeps the commit a webhook already named without asking the git host', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    Http::fake();
+    $this->site->update(['source_control_account_id' => SourceControlAccount::factory()->github()->create()->id]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
+
+    (new DeploySiteJob($deployment))->handle(deploySshServiceMock(deployConnectionMock()));
+
+    Http::assertNothingSent();
+});
+
+it('still deploys when the git host cannot be reached for the latest commit', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    Http::fake(['api.github.com/*' => Http::failedConnection()]);
+    $this->site->update(['source_control_account_id' => SourceControlAccount::factory()->github()->create()->id]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create(['commit_hash' => null, 'commit_message' => null, 'commit_author' => null]);
+
+    (new DeploySiteJob($deployment))->handle(deploySshServiceMock(deployConnectionMock()));
+
+    expect($deployment->refresh()->status)->toBe(DeploymentStatus::Finished)
+        ->and($deployment->commit_hash)->toBe('a1b2c3d4e5f67890');
 });

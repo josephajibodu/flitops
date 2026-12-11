@@ -82,6 +82,23 @@ class BitbucketClient implements SourceControlClientContract
         return $response->successful() ? $response->body() : null;
     }
 
+    public function latestCommit(SourceControlAccount $account, string $repositoryFullName, string $branch): ?array
+    {
+        $target = $this->api($account)
+            ->get("/repositories/{$repositoryFullName}/refs/branches/{$branch}")
+            ->json('target');
+
+        if (! is_string($target['hash'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'hash' => $target['hash'],
+            'message' => (string) ($target['message'] ?? ''),
+            'author' => $target['author']['user']['display_name'] ?? $target['author']['raw'] ?? null,
+        ];
+    }
+
     public function addSshKey(SourceControlAccount $account, string $publicKey, string $title): void
     {
         if ($this->findSshKeyId($account, $publicKey) !== null) {

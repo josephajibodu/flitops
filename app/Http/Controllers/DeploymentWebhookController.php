@@ -44,7 +44,7 @@ class DeploymentWebhookController extends Controller
         }
 
         try {
-            $this->triggerDeployment->execute($site, 'webhook');
+            $this->triggerDeployment->execute($site, 'webhook', commit: $handler->parseCommit($request));
         } catch (\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()]);
         }

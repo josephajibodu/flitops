@@ -286,3 +286,43 @@ it('refreshes an expired bitbucket token with the consumer credentials', functio
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'access_token')
         && $request->hasHeader('Authorization', 'Basic '.base64_encode('consumer-key:consumer-secret')));
 });
+
+// ---------------------------------------------------------------------------
+// Latest commit on a site's branch
+// ---------------------------------------------------------------------------
+
+it('reads the latest commit on a site branch from its git host', function (string $provider, string $url, array $body) {
+    Http::fake([$url => Http::response($body)]);
+    $account = SourceControlAccount::factory()->{$provider}()->create();
+    $site = Site::factory()->forServer(Server::factory()->create())->forSourceControlAccount($account)->create([
+        'repository' => 'acme/app',
+        'repository_provider' => $account->provider,
+        'branch' => 'release/2.0',
+    ]);
+
+    expect(app(SourceControlService::class)->latestCommit($site))->toBe([
+        'hash' => 'abc123',
+        'message' => "Ship it\n\nDetails",
+        'author' => 'Jane Developer',
+    ]);
+})->with([
+    'github' => ['github', 'api.github.com/repos/acme/app/commits/release%2F2.0', [
+        'sha' => 'abc123', 'commit' => ['message' => "Ship it\n\nDetails", 'author' => ['name' => 'Jane Developer']],
+    ]],
+    'gitlab' => ['gitlab', 'gitlab.com/api/v4/projects/acme%2Fapp/repository/commits/release%2F2.0', [
+        'id' => 'abc123', 'message' => "Ship it\n\nDetails", 'author_name' => 'Jane Developer',
+    ]],
+    'bitbucket' => ['bitbucket', 'api.bitbucket.org/2.0/repositories/acme/app/refs/branches/release/2.0', [
+        'name' => 'release/2.0', 'target' => ['hash' => 'abc123', 'message' => "Ship it\n\nDetails", 'author' => ['raw' => 'Jane Developer <jane@example.com>', 'user' => ['display_name' => 'Jane Developer']]],
+    ]],
+]);
+
+it('reads no latest commit when the git host cannot find the branch', function () {
+    Http::fake(['api.github.com/*' => Http::response(['message' => 'Not Found'], 404)]);
+    $site = Site::factory()->forServer(Server::factory()->create())->forSourceControlAccount(SourceControlAccount::factory()->github()->create())->create([
+        'repository' => 'acme/app',
+        'branch' => 'gone',
+    ]);
+
+    expect(app(SourceControlService::class)->latestCommit($site))->toBeNull();
+});

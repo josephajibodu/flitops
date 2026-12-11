@@ -39,6 +39,24 @@ class GithubDeploymentWebhookHandler implements DeploymentWebhookHandler
         return $this->parseRef($request->json('ref'));
     }
 
+    /**
+     * GitHub push payloads describe the branch's new tip in `head_commit`.
+     */
+    public function parseCommit(Request $request): ?array
+    {
+        $hash = $request->json('head_commit.id');
+
+        if (! is_string($hash) || $hash === '') {
+            return null;
+        }
+
+        return [
+            'hash' => $hash,
+            'message' => (string) $request->json('head_commit.message', ''),
+            'author' => $request->json('head_commit.author.name'),
+        ];
+    }
+
     private function parseRef(mixed $ref): ?string
     {
         if (! is_string($ref)) {

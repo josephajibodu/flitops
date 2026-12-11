@@ -31,4 +31,12 @@ class CustomDeploymentWebhookHandler implements DeploymentWebhookHandler
     {
         return null;
     }
+
+    /**
+     * No standard payload format for custom providers, so no commit to read.
+     */
+    public function parseCommit(Request $request): ?array
+    {
+        return null;
+    }
 }

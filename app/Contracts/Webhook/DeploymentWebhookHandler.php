@@ -23,4 +23,13 @@ interface DeploymentWebhookHandler
      * (GitHub pings a webhook as soon as it's created), which must not deploy.
      */
     public function isPush(Request $request): bool;
+
+    /**
+     * The commit the push moved the branch to, so a deployment can show what
+     * triggered it before the server has pulled anything. Null when the
+     * payload doesn't say.
+     *
+     * @return array{hash: string, message: string, author: ?string}|null
+     */
+    public function parseCommit(Request $request): ?array;
 }

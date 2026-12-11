@@ -41,6 +41,14 @@ interface SourceControlClientContract
     public function readFile(SourceControlAccount $account, string $repositoryFullName, string $branch, string $path): ?string;
 
     /**
+     * The latest commit on one branch of a repository, or null when it
+     * can't be read.
+     *
+     * @return array{hash: string, message: string, author: ?string}|null
+     */
+    public function latestCommit(SourceControlAccount $account, string $repositoryFullName, string $branch): ?array;
+
+    /**
      * Add a server's public key to the account, so the server can clone the
      * account's repositories. Does nothing if the key is already there.
      */

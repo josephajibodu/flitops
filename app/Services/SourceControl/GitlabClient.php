@@ -70,6 +70,23 @@ class GitlabClient implements SourceControlClientContract
         return $response->successful() ? $response->body() : null;
     }
 
+    public function latestCommit(SourceControlAccount $account, string $repositoryFullName, string $branch): ?array
+    {
+        $response = $this->api($account)->get(
+            "/projects/{$this->projectId($repositoryFullName)}/repository/commits/".rawurlencode($branch),
+        );
+
+        if (! $response->successful() || ! is_string($response->json('id'))) {
+            return null;
+        }
+
+        return [
+            'hash' => $response->json('id'),
+            'message' => (string) $response->json('message', ''),
+            'author' => $response->json('author_name'),
+        ];
+    }
+
     public function addSshKey(SourceControlAccount $account, string $publicKey, string $title): void
     {
         if ($this->findSshKeyId($account, $publicKey) !== null) {

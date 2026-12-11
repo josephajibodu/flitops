@@ -3,15 +3,17 @@
 namespace App\Models;
 
 use App\Enums\DeploymentStatus;
+use Database\Factories\DeploymentFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Deployment extends Model
 {
-    /** @use HasFactory<\Database\Factories\DeploymentFactory> */
+    /** @use HasFactory<DeploymentFactory> */
     use HasFactory, HasUlids;
 
     protected $fillable = [
@@ -73,6 +75,22 @@ class Deployment extends Model
     public function rollbacks(): HasMany
     {
         return $this->hasMany(self::class, 'rollback_of_deployment_id');
+    }
+
+    /**
+     * The columns to save for a commit: its message cut to the first line,
+     * as `git log --format=%s` gives it, and to fit the column.
+     *
+     * @param  array{hash: string, message: string, author: ?string}  $commit
+     * @return array{commit_hash: string, commit_message: string, commit_author: ?string}
+     */
+    public static function commitAttributes(array $commit): array
+    {
+        return [
+            'commit_hash' => $commit['hash'],
+            'commit_message' => Str::limit(Str::before(trim($commit['message']), "\n"), 255),
+            'commit_author' => $commit['author'] ?: null,
+        ];
     }
 
     /**

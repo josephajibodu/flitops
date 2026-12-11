@@ -35,4 +35,24 @@ class BitbucketDeploymentWebhookHandler implements DeploymentWebhookHandler
     {
         return $request->json('push.changes.0.new.name');
     }
+
+    /**
+     * Bitbucket push payloads describe the branch's new tip under
+     * push.changes[].new.target.
+     */
+    public function parseCommit(Request $request): ?array
+    {
+        $target = $request->json('push.changes.0.new.target', []);
+        $hash = $target['hash'] ?? null;
+
+        if (! is_string($hash) || $hash === '') {
+            return null;
+        }
+
+        return [
+            'hash' => $hash,
+            'message' => (string) ($target['message'] ?? ''),
+            'author' => $target['author']['user']['display_name'] ?? $target['author']['raw'] ?? null,
+        ];
+    }
 }
