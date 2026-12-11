@@ -12,6 +12,7 @@ use App\Models\Deployment;
 use App\Models\Site;
 use App\Services\Deployment\DeploymentStrategy;
 use App\Services\Deployment\ReleaseManager;
+use App\Services\SourceControlService;
 use App\Services\Ssh\SshConnection;
 use App\Services\Ssh\SshService;
 use Illuminate\Bus\Queueable;
@@ -21,7 +22,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class DeploySiteJob implements ShouldQueue
 {
@@ -59,6 +59,7 @@ class DeploySiteJob implements ShouldQueue
         $this->deployment->update([
             'status' => DeploymentStatus::Running,
             'started_at' => now(),
+            ...$this->expectedCommit($site),
         ]);
 
         $this->broadcastStatus('started');
@@ -82,12 +83,10 @@ class DeploySiteJob implements ShouldQueue
                 if ($exitCode === 0) {
                     $commitInfo = $this->getCommitInfo($connection, $site, $releasePath);
 
+                    // What was actually built wins over what was expected, in case
+                    // another push landed between the trigger and the clone.
                     if ($commitInfo) {
-                        $this->deployment->update([
-                            'commit_hash' => $commitInfo['hash'] ?? null,
-                            'commit_message' => Str::limit($commitInfo['message'] ?? '', 255),
-                            'commit_author' => $commitInfo['author'] ?? null,
-                        ]);
+                        $this->deployment->update(Deployment::commitAttributes($commitInfo));
                     }
 
                     $this->restartWorkersAfterDeploy($connection, $site);
@@ -207,6 +206,31 @@ class DeploySiteJob implements ShouldQueue
         }
 
         return $exitCode;
+    }
+
+    /**
+     * The commit this deployment is about to build, so it shows from the
+     * start rather than once the script finishes. A webhook already named
+     * it; otherwise ask the Git host for the branch's latest commit. Any
+     * failure just leaves it blank until the release reports its own.
+     *
+     * @return array{commit_hash?: string, commit_message?: string, commit_author?: ?string}
+     */
+    private function expectedCommit(Site $site): array
+    {
+        if ($this->deployment->commit_hash !== null || ! $site->repository) {
+            return [];
+        }
+
+        try {
+            $commit = app(SourceControlService::class)->latestCommit($site);
+        } catch (\Throwable $e) {
+            Log::warning("Could not look up the latest commit for deployment {$this->deployment->id}: {$e->getMessage()}");
+
+            return [];
+        }
+
+        return $commit ? Deployment::commitAttributes($commit) : [];
     }
 
     /**

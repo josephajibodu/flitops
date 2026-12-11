@@ -306,3 +306,47 @@ it('does not deploy when a bitbucket push deletes the branch', function () {
 
     expect(Deployment::count())->toBe(0);
 });
+
+// ---------------------------------------------------------------------------
+// The pushed commit is known before the deploy runs
+// ---------------------------------------------------------------------------
+
+it('records the pushed commit on the deployment as soon as the webhook arrives', function (RepositoryProvider $provider, array $payload) {
+    $site = makeSite(['repository_provider' => $provider]);
+    $signature = 'sha256='.hash_hmac('sha256', json_encode($payload), $site->webhook_secret);
+
+    $headers = match ($provider) {
+        RepositoryProvider::Github => ['X-GitHub-Event' => 'push', 'X-Hub-Signature-256' => $signature],
+        RepositoryProvider::Gitlab => ['X-Gitlab-Event' => 'Push Hook', 'X-Gitlab-Token' => $site->webhook_secret],
+        RepositoryProvider::Bitbucket => ['X-Event-Key' => 'repo:push', 'X-Hub-Signature' => $signature],
+    };
+
+    $this->postJson('/webhook/'.$site->webhook_secret, $payload, $headers)
+        ->assertOk()->assertJson(['message' => 'Deployment triggered.']);
+
+    expect(Deployment::sole()->only('commit_hash', 'commit_message', 'commit_author'))->toBe([
+        'commit_hash' => '9e67887aa1b2c3d4e5f6',
+        'commit_message' => 'Merge branch gmail-separate-conversations',
+        'commit_author' => 'Jane Developer',
+    ]);
+})->with([
+    'github' => [RepositoryProvider::Github, [
+        'ref' => 'refs/heads/main',
+        'head_commit' => ['id' => '9e67887aa1b2c3d4e5f6', 'message' => "Merge branch gmail-separate-conversations\n\nLonger description", 'author' => ['name' => 'Jane Developer']],
+    ]],
+    'gitlab' => [RepositoryProvider::Gitlab, [
+        'ref' => 'refs/heads/main',
+        'checkout_sha' => '9e67887aa1b2c3d4e5f6',
+        'commits' => [
+            ['id' => 'older', 'message' => 'Earlier commit', 'author' => ['name' => 'Someone Else']],
+            ['id' => '9e67887aa1b2c3d4e5f6', 'message' => "Merge branch gmail-separate-conversations\n", 'author' => ['name' => 'Jane Developer']],
+        ],
+    ]],
+    'bitbucket' => [RepositoryProvider::Bitbucket, [
+        'push' => ['changes' => [['new' => ['type' => 'branch', 'name' => 'main', 'target' => [
+            'hash' => '9e67887aa1b2c3d4e5f6',
+            'message' => "Merge branch gmail-separate-conversations\n",
+            'author' => ['raw' => 'Jane Developer <jane@example.com>', 'user' => ['display_name' => 'Jane Developer']],
+        ]]]]],
+    ]],
+]);

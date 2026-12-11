@@ -92,6 +92,38 @@ class SourceControlService
     }
 
     /**
+     * The latest commit on the site's branch, as its Git host reports it, or
+     * null when the site has no connected account or the host can't say.
+     *
+     * @return array{hash: string, message: string, author: ?string}|null
+     */
+    public function latestCommit(Site $site): ?array
+    {
+        $account = $site->sourceControlAccount;
+
+        if (! $site->repository || ! $site->branch || $account === null) {
+            return null;
+        }
+
+        if ($site->repository_provider !== RepositoryProvider::Github) {
+            return $this->client($site->repository_provider)?->latestCommit($account, $site->repository, $site->branch);
+        }
+
+        $response = $this->github($account)
+            ->get("https://api.github.com/repos/{$site->repository}/commits/".rawurlencode($site->branch));
+
+        if (! $response->successful() || ! is_string($response->json('sha'))) {
+            return null;
+        }
+
+        return [
+            'hash' => $response->json('sha'),
+            'message' => (string) $response->json('commit.message', ''),
+            'author' => $response->json('commit.author.name'),
+        ];
+    }
+
+    /**
      * Ensure an account-level SSH key exists for the given server and source control account.
      *
      * This uses the server's local public key as an SSH key on the account,

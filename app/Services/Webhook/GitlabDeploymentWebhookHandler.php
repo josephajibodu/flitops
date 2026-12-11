@@ -38,4 +38,25 @@ class GitlabDeploymentWebhookHandler implements DeploymentWebhookHandler
             ? substr($ref, strlen('refs/heads/'))
             : $ref;
     }
+
+    /**
+     * GitLab push payloads name the branch's new tip in `checkout_sha` and
+     * list the pushed commits, the new tip among them, in `commits`.
+     */
+    public function parseCommit(Request $request): ?array
+    {
+        $hash = $request->json('checkout_sha');
+
+        if (! is_string($hash) || $hash === '') {
+            return null;
+        }
+
+        $commit = collect($request->json('commits', []))->firstWhere('id', $hash) ?? [];
+
+        return [
+            'hash' => $hash,
+            'message' => (string) ($commit['message'] ?? ''),
+            'author' => $commit['author']['name'] ?? null,
+        ];
+    }
 }

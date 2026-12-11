@@ -15,11 +15,14 @@ class TriggerDeploymentAction
     private const IN_PROGRESS_MESSAGE = 'A deployment is already in progress for this site.';
 
     /**
-     * Trigger a new deployment for the given site.
+     * Trigger a new deployment for the given site. A webhook passes the
+     * commit it was told about, so the deployment shows it straight away.
+     *
+     * @param  array{hash: string, message: string, author: ?string}|null  $commit
      *
      * @throws \RuntimeException when a deployment is already in progress.
      */
-    public function execute(Site $site, string $triggeredBy = 'manual', ?User $user = null): Deployment
+    public function execute(Site $site, string $triggeredBy = 'manual', ?User $user = null, ?array $commit = null): Deployment
     {
         if ($site->status === SiteStatus::Isolating) {
             throw new \RuntimeException('This site is being moved to its own user. Deploy again once that finishes.');
@@ -38,6 +41,7 @@ class TriggerDeploymentAction
                 'user_id' => $user?->id,
                 'status' => DeploymentStatus::Pending,
                 'triggered_by' => $triggeredBy,
+                ...($commit ? Deployment::commitAttributes($commit) : []),
             ]);
         } catch (QueryException $e) {
             // A concurrent request won the race between the check above and this
