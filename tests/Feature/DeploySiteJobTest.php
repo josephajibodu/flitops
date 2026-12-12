@@ -18,6 +18,7 @@ use App\Models\SourceControlAccount;
 use App\Models\Worker;
 use App\Services\Ssh\SshConnection;
 use App\Services\Ssh\SshService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
@@ -602,4 +603,27 @@ it('still deploys when the git host cannot be reached for the latest commit', fu
 
     expect($deployment->refresh()->status)->toBe(DeploymentStatus::Finished)
         ->and($deployment->commit_hash)->toBe('a1b2c3d4e5f67890');
+});
+
+it('cuts a long commit message so it fits the 255-character column', function () {
+    $attributes = Deployment::commitAttributes(['hash' => 'abc', 'message' => str_repeat('a', 300)."\n\nBody", 'author' => null]);
+
+    expect(mb_strlen($attributes['commit_message']))->toBe(255)
+        ->and($attributes['commit_message'])->toEndWith('...');
+});
+
+it('shows the database error in the deployment log when the deployment cannot be saved', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
+
+    $service = Mockery::mock(SshService::class);
+    $service->shouldReceive('connect')->andThrow(new QueryException(
+        'pgsql', 'update "deployments" set ...', [], new PDOException('value too long for type character varying(255)'),
+    ));
+
+    expect(fn () => (new DeploySiteJob($deployment))->handle($service))->toThrow(QueryException::class);
+
+    expect($deployment->refresh()->status)->toBe(DeploymentStatus::Failed)
+        ->and($deployment->logs()->where('type', 'error')->pluck('message')->all())
+        ->toBe(['[ERROR] Could not save the deployment: value too long for type character varying(255)']);
 });

@@ -79,7 +79,8 @@ class Deployment extends Model
 
     /**
      * The columns to save for a commit: its message cut to the first line,
-     * as `git log --format=%s` gives it, and to fit the column.
+     * as `git log --format=%s` gives it, and to fit the 255-character column.
+     * Str::limit() adds "..." after the cut, so the cut is 252 characters.
      *
      * @param  array{hash: string, message: string, author: ?string}  $commit
      * @return array{commit_hash: string, commit_message: string, commit_author: ?string}
@@ -88,7 +89,7 @@ class Deployment extends Model
     {
         return [
             'commit_hash' => $commit['hash'],
-            'commit_message' => Str::limit(Str::before(trim($commit['message']), "\n"), 255),
+            'commit_message' => Str::limit(Str::before(trim($commit['message']), "\n"), 252),
             'commit_author' => $commit['author'] ?: null,
         ];
     }
