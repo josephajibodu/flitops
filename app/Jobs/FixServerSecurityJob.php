@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Actions\SecurityAdvisories\RecordSecurityCheckAction;
 use App\Enums\SecurityCheckStatus;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\ServerSecurityCheck;
 use App\Services\Ssh\SshService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,7 +22,7 @@ use Throwable;
  */
 class FixServerSecurityJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 1;
 
@@ -80,5 +81,17 @@ class FixServerSecurityJob implements ShouldQueue
     private function logText(): string
     {
         return implode("\n\n", $this->log);
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(Throwable $exception): void
+    {
+        app(RecordSecurityCheckAction::class)->execute($this->check, SecurityCheckStatus::FixFailed, [
+            'detail' => $this->failureReason($exception),
+        ]);
     }
 }

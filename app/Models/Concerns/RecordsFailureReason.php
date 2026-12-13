@@ -24,9 +24,10 @@ trait RecordsFailureReason
     /**
      * Mark it failed with the reason, server passwords taken out.
      */
-    public function recordFailure(Throwable $exception): void
+    public function recordFailure(Throwable|string $reason): void
     {
-        $message = $this->server?->redactSecrets($exception->getMessage()) ?? $exception->getMessage();
+        $reason = $reason instanceof Throwable ? $reason->getMessage() : $reason;
+        $message = $this->server?->redactSecrets($reason) ?? $reason;
 
         $this->update([
             'status' => $this->status::Failed,

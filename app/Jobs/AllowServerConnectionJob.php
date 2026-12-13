@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Actions\ServerConnections\AllowServerConnection;
 use App\Enums\ServerConnectionStatus;
 use App\Events\ServerConnectionsUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\ServerConnection;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 
 class AllowServerConnectionJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 1;
 
@@ -44,5 +45,19 @@ class AllowServerConnectionJob implements ShouldQueue
         } finally {
             event(new ServerConnectionsUpdated($this->serverConnection->host));
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $this->serverConnection->update([
+            'status' => ServerConnectionStatus::Failed,
+            'error_message' => $this->serverConnection->host->redactSecrets($this->failureReason($exception)),
+        ]);
+        event(new ServerConnectionsUpdated($this->serverConnection->host));
     }
 }

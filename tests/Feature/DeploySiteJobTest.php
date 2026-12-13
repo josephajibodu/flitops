@@ -21,6 +21,7 @@ use App\Services\Ssh\SshService;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -411,6 +412,27 @@ it('marks the deployment failed via the failed() hook when the job fails entirel
     Event::assertDispatched(DeploymentStatusChanged::class, fn (DeploymentStatusChanged $e) => $e->event === 'failed');
 });
 
+it('ends the log by saying the deployment ran out of time', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    $deployment = Deployment::factory()->running()->forSite($this->site)->create();
+
+    (new DeploySiteJob($deployment))->failed(new TimeoutExceededException('App\\Jobs\\DeploySiteJob has timed out.'));
+
+    expect($deployment->logs()->where('type', 'error')->pluck('message')->all())->toBe([
+        '[ERROR] The deployment took longer than 10 minutes, so it was stopped. The last step above is the one that was still running.',
+    ])->and($deployment->fresh()->status)->toBe(DeploymentStatus::Failed);
+});
+
+it('adds nothing to the log of a deployment that already failed and said why', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    $deployment = Deployment::factory()->failed()->forSite($this->site)->create();
+
+    (new DeploySiteJob($deployment))->failed(new DeploymentFailedException('Deployment script exited with code 1'));
+
+    expect($deployment->logs()->count())->toBe(0);
+    Event::assertNotDispatched(DeploymentStatusChanged::class);
+});
+
 it('completes the deployment without commit metadata when no git directory exists', function () {
     Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
 
@@ -669,6 +691,7 @@ it('says in its log when a waiting push could not be deployed', function () {
     (new DeploySiteJob($deployment))->failed(new RuntimeException('worker timed out'));
 
     expect($deployment->logs()->where('type', 'error')->pluck('message')->all())->toBe([
+        '[ERROR] The deployment stopped before it finished: worker timed out',
         '[WARNING] A push came in during this deployment, but it could not be deployed afterwards. Something went wrong. Deploy again to include it.',
     ]);
 });

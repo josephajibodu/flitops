@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Actions\ServerPhp\InstallPhpVersion;
 use App\Enums\ServiceStatus;
 use App\Events\ServerPhpUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Service;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 
 class InstallPhpVersionJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 2;
 
@@ -66,5 +67,21 @@ class InstallPhpVersionJob implements ShouldQueue
         } finally {
             broadcast(new ServerPhpUpdated($server));
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $server = $this->service->server;
+
+        $this->service->update([
+            'status' => ServiceStatus::Failed,
+            'type_data' => [...($this->service->type_data ?? []), 'install_error' => $server->redactSecrets($this->failureReason($exception))],
+        ]);
+        broadcast(new ServerPhpUpdated($server));
     }
 }

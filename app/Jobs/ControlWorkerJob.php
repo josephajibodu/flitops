@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Actions\Worker\ControlWorker;
 use App\Enums\WorkerControlAction;
 use App\Events\ServerProcessesUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Worker;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 
 class ControlWorkerJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 2;
 
@@ -42,5 +43,16 @@ class ControlWorkerJob implements ShouldQueue
         } finally {
             event(new ServerProcessesUpdated($this->worker->server_id));
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $this->worker->recordFailure($this->failureReason($exception));
+        event(new ServerProcessesUpdated($this->worker->server_id));
     }
 }

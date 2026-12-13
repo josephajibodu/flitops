@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\NginxHistoryEvent;
 use App\Events\SiteNginxUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\SiteNginxFile;
 use App\Models\SiteNginxHistory;
 use App\Services\Ssh\SshService;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 
 class ApplySiteNginxFileJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 2;
 
@@ -128,5 +129,20 @@ class ApplySiteNginxFileJob implements ShouldQueue
         } finally {
             broadcast(new SiteNginxUpdated($site));
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $this->nginxFile->update([
+            'sync_status' => 'failed',
+            'sync_error' => $this->failureReason($exception),
+            ...($this->historyEvent === NginxHistoryEvent::Renamed && $this->oldPath ? ['path' => $this->oldPath] : []),
+        ]);
+        broadcast(new SiteNginxUpdated($this->nginxFile->site));
     }
 }

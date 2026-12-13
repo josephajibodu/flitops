@@ -10,10 +10,12 @@ use App\Events\DeploymentOutput as DeploymentOutputEvent;
 use App\Events\DeploymentStatusChanged;
 use App\Events\ServerProcessesUpdated;
 use App\Exceptions\DeploymentBlockedException;
+use App\Jobs\RollbackSiteJob;
 use App\Models\Site;
 use App\Models\Worker;
 use App\Services\PhpRuntimeResolver;
 use App\Services\Ssh\SshConnection;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -209,11 +211,24 @@ trait ManagesDeploymentLifecycle
     }
 
     /**
-     * Handle job failure (timeout, worker crash, etc.) — ensure status is updated.
+     * The job was stopped before it could finish on its own: it ran out of
+     * time, or the queue worker died. The log would otherwise just stop, so
+     * it gets a last line saying why. A failure handle() already recorded is
+     * left as it is.
      */
     public function failed(\Throwable $e): void
     {
         Log::error(class_basename($this)." failed for deployment {$this->deployment->id}: {$e->getMessage()}");
+
+        if ($this->deployment->fresh()?->status === DeploymentStatus::Failed) {
+            return;
+        }
+
+        $what = $this instanceof RollbackSiteJob ? 'rollback' : 'deployment';
+
+        $this->logOutput($e instanceof TimeoutExceededException
+            ? sprintf('[ERROR] The %s took longer than %d minutes, so it was stopped. The last step above is the one that was still running.', $what, intdiv($this->timeout, 60))
+            : "[ERROR] The {$what} stopped before it finished: {$e->getMessage()}", 'error');
 
         $this->markDeploymentFailed($this->deployment->site);
     }
