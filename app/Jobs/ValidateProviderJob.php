@@ -29,11 +29,6 @@ class ValidateProviderJob implements ShouldQueue
     {
         $provider = $providerManager->forAccount($this->providerAccount);
 
-        $isValid = $provider->validateCredentials();
-
-        $this->providerAccount->update([
-            'is_valid' => $isValid,
-            'validated_at' => $isValid ? now() : $this->providerAccount->validated_at,
-        ]);
+        $this->providerAccount->recordCredentialsCheck($provider->credentialsError());
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\SourceControlClientContract;
 use App\Enums\RepositoryProvider;
+use App\Exceptions\SourceControlListException;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\SourceControlAccount;
@@ -21,6 +22,8 @@ class SourceControlService
      * List repositories available for a given source control account.
      *
      * @return Collection<int, array<string, mixed>>
+     *
+     * @throws SourceControlListException when the provider can't be asked or refuses
      */
     public function listRepositories(SourceControlAccount $account): Collection
     {
@@ -34,6 +37,8 @@ class SourceControlService
      * List branches for a given repository.
      *
      * @return Collection<int, array<string, mixed>>
+     *
+     * @throws SourceControlListException when the provider can't be asked or refuses
      */
     public function listBranches(SourceControlAccount $account, string $repositoryFullName): Collection
     {
@@ -209,7 +214,7 @@ class SourceControlService
                         'body' => $response->body(),
                     ]);
 
-                    break;
+                    throw SourceControlListException::fromResponse('GitHub', $response);
                 }
 
                 /** @var array<int, array<string, mixed>> $repos */
@@ -234,13 +239,15 @@ class SourceControlService
                     'private' => (bool) ($repo['private'] ?? false),
                 ];
             });
+        } catch (SourceControlListException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             Log::error('Exception while fetching GitHub repositories', [
                 'account_id' => $account->id,
                 'message' => $e->getMessage(),
             ]);
 
-            return collect();
+            throw SourceControlListException::unreachable('GitHub', $e);
         }
     }
 
@@ -273,7 +280,7 @@ class SourceControlService
                         'body' => $response->body(),
                     ]);
 
-                    break;
+                    throw SourceControlListException::fromResponse('GitHub', $response);
                 }
 
                 /** @var array<int, array<string, mixed>> $branches */
@@ -293,6 +300,8 @@ class SourceControlService
                     'protected' => (bool) ($branch['protected'] ?? false),
                 ];
             });
+        } catch (SourceControlListException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             Log::error('Exception while fetching GitHub branches', [
                 'account_id' => $account->id,
@@ -300,7 +309,7 @@ class SourceControlService
                 'message' => $e->getMessage(),
             ]);
 
-            return collect();
+            throw SourceControlListException::unreachable('GitHub', $e);
         }
     }
 

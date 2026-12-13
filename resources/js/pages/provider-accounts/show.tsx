@@ -75,6 +75,11 @@ export default function ProviderAccountShow({ account }: Props) {
                             status={data.is_valid ? 'Connected' : 'Invalid'}
                             color={data.is_valid ? 'green' : 'red'}
                         />
+                        {!data.is_valid && data.validation_error && (
+                            <p className="w-full text-sm break-words text-destructive">
+                                {data.validation_error}
+                            </p>
+                        )}
                     </div>
                     {canManageProviders && (
                         <Button
@@ -89,7 +94,7 @@ export default function ProviderAccountShow({ account }: Props) {
                 </div>
 
                 <StatGroup>
-                    <div className="grid md:grid-cols-3 gap-px overflow-hidden rounded-2xl bg-border shadow-card">
+                    <div className="grid gap-px overflow-hidden rounded-2xl bg-border shadow-card md:grid-cols-3">
                         <Stat
                             bordered
                             label="Provider"

@@ -155,14 +155,16 @@ class AwsProvider implements ProviderContract
         $this->clients = [];
     }
 
-    public function validateCredentials(): bool
+    public function credentialsError(): ?string
     {
         try {
             $this->client('us-east-1')->describeRegions();
 
-            return true;
-        } catch (\Exception) {
-            return false;
+            return null;
+        } catch (AwsException $e) {
+            return 'AWS refused the access key: '.($e->getAwsErrorMessage() ?: $e->getMessage());
+        } catch (\Exception $e) {
+            return "Couldn't reach AWS: {$e->getMessage()}";
         }
     }
 

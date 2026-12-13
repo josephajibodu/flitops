@@ -14,9 +14,10 @@ interface StorageProviderContract
     /**
      * Validate the credentials by writing and then deleting a small marker
      * object — proves both authentication and the write permission backups
-     * actually need, not just read access.
+     * actually need, not just read access. Null when that works, otherwise
+     * why it didn't, in words fit to show the user.
      */
-    public function validateCredentials(): bool;
+    public function credentialsError(): ?string;
 
     /**
      * Upload a stream to the given path in the connected bucket.

@@ -5,6 +5,7 @@ namespace App\Services\Providers\Concerns;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -35,5 +36,26 @@ trait BuildsProviderClient
                             && ($exception->response->serverError() || $exception->response->status() === 429))),
                 throw: false,
             );
+    }
+
+    /**
+     * Why an API call made to check the credentials failed, or null when it
+     * worked.
+     *
+     * @param  callable(): Response  $request
+     */
+    private function credentialsErrorFor(string $providerLabel, callable $request): ?string
+    {
+        try {
+            $response = $request();
+        } catch (Throwable $exception) {
+            return "Couldn't reach {$providerLabel}: {$exception->getMessage()}";
+        }
+
+        return match (true) {
+            $response->successful() => null,
+            in_array($response->status(), [401, 403], true) => "{$providerLabel} refused the API token. It may be wrong, expired, or missing permissions.",
+            default => "{$providerLabel} answered with an error (HTTP {$response->status()}). Try again in a moment.",
+        };
     }
 }

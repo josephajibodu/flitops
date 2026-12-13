@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\StorageProvider;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\StorageProvider
+ * @mixin StorageProvider
  */
 class StorageProviderResource extends JsonResource
 {
@@ -26,6 +27,7 @@ class StorageProviderResource extends JsonResource
             'bucket' => $this->credentials['bucket'] ?? null,
             'is_valid' => $this->is_valid,
             'validated_at' => $this->validated_at?->toIso8601String(),
+            'validation_error' => $this->validation_error,
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];

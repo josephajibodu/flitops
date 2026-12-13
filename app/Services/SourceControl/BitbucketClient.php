@@ -3,8 +3,10 @@
 namespace App\Services\SourceControl;
 
 use App\Contracts\SourceControlClientContract;
+use App\Exceptions\SourceControlListException;
 use App\Models\Site;
 use App\Models\SourceControlAccount;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
@@ -31,7 +33,7 @@ class BitbucketClient implements SourceControlClientContract
 
     public function listRepositories(SourceControlAccount $account): Collection
     {
-        return $this->paginate($account, '/repositories', ['role' => 'member', 'sort' => 'full_name'])
+        return $this->paginate($account, '/repositories', ['role' => 'member', 'sort' => 'full_name'], throwOnFailure: true)
             ->map(fn (array $repository): array => [
                 'id' => (string) $repository['uuid'],
                 'name' => (string) $repository['name'],
@@ -45,7 +47,7 @@ class BitbucketClient implements SourceControlClientContract
 
     public function listBranches(SourceControlAccount $account, string $repositoryFullName): Collection
     {
-        return $this->paginate($account, "/repositories/{$repositoryFullName}/refs/branches")
+        return $this->paginate($account, "/repositories/{$repositoryFullName}/refs/branches", throwOnFailure: true)
             ->map(fn (array $branch): array => [
                 'name' => (string) $branch['name'],
                 'protected' => false,
@@ -216,20 +218,33 @@ class BitbucketClient implements SourceControlClientContract
 
     /**
      * Every page of a list endpoint, following Bitbucket's `next` links.
-     * Stops quietly at the first failed page.
+     * Stops quietly at the first failed page, or with $throwOnFailure says
+     * why, so a list the user picks from is never shown cut short or empty
+     * because of an error.
      *
      * @param  array<string, string>  $query
      * @return Collection<int, array<string, mixed>>
+     *
+     * @throws SourceControlListException
      */
-    private function paginate(SourceControlAccount $account, string $path, array $query = []): Collection
+    private function paginate(SourceControlAccount $account, string $path, array $query = [], bool $throwOnFailure = false): Collection
     {
         $items = collect();
-        $response = $this->api($account)->get($path, [...$query, 'pagelen' => 100]);
         $fetched = [];
+
+        try {
+            $response = $this->api($account)->get($path, [...$query, 'pagelen' => 100]);
+        } catch (ConnectionException $e) {
+            throw $throwOnFailure ? SourceControlListException::unreachable('Bitbucket', $e) : $e;
+        }
 
         for ($pages = 1; $pages <= self::MAX_PAGES; $pages++) {
             if (! $response->successful()) {
                 Log::warning('Bitbucket request failed', ['account_id' => $account->id, 'path' => $path, 'status' => $response->status()]);
+
+                if ($throwOnFailure) {
+                    throw SourceControlListException::fromResponse('Bitbucket', $response);
+                }
 
                 break;
             }
@@ -243,7 +258,11 @@ class BitbucketClient implements SourceControlClientContract
 
             $fetched[] = $next;
 
-            $response = $this->api($account)->get(substr($next, strlen(self::API)));
+            try {
+                $response = $this->api($account)->get(substr($next, strlen(self::API)));
+            } catch (ConnectionException $e) {
+                throw $throwOnFailure ? SourceControlListException::unreachable('Bitbucket', $e) : $e;
+            }
         }
 
         return $items;

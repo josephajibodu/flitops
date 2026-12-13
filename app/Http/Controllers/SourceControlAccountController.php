@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\SourceControl\SyncRepositoriesAction;
 use App\Enums\RepositoryProvider;
+use App\Exceptions\SourceControlListException;
 use App\Http\Resources\SourceControlAccountResource;
 use App\Models\Site;
 use App\Models\SourceControlAccount;
@@ -221,7 +222,12 @@ HTML;
         $repositories = $sourceControlAccount->repositories()->orderBy('full_name')->get();
 
         if ($repositories->isEmpty() && $sourceControlAccount->repositories_synced_at === null) {
-            $repositories = $syncRepositoriesAction->execute($sourceControlAccount);
+            try {
+                $repositories = $syncRepositoriesAction->execute($sourceControlAccount);
+            } catch (SourceControlListException $e) {
+                return response()->json(['message' => $e->getMessage()], 502);
+            }
+
             $sourceControlAccount->refresh();
         }
 
@@ -238,7 +244,12 @@ HTML;
     ): JsonResponse {
         $this->authorize('view', $sourceControlAccount);
 
-        $repositories = $syncRepositoriesAction->execute($sourceControlAccount);
+        try {
+            $repositories = $syncRepositoriesAction->execute($sourceControlAccount);
+        } catch (SourceControlListException $e) {
+            return response()->json(['message' => $e->getMessage()], 502);
+        }
+
         $sourceControlAccount->refresh();
 
         return response()->json([
@@ -275,7 +286,11 @@ HTML;
         // Decode the repository name in case it's URL-encoded
         $repository = urldecode($repository);
 
-        $branches = $sourceControlService->listBranches($sourceControlAccount, $repository);
+        try {
+            $branches = $sourceControlService->listBranches($sourceControlAccount, $repository);
+        } catch (SourceControlListException $e) {
+            return response()->json(['message' => $e->getMessage()], 502);
+        }
 
         return response()->json([
             'branches' => $branches->map(fn ($branch) => [

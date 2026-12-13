@@ -8,6 +8,7 @@ use App\Enums\Provider;
 use App\Enums\ServerType;
 use App\Enums\ServiceType;
 use App\Enums\WebServer;
+use App\Exceptions\ProviderApiException;
 use App\Jobs\ProvisionServerJob;
 use App\Models\ProviderAccount;
 use App\Models\Server;
@@ -28,7 +29,7 @@ beforeEach(function () {
     ]);
 
     $provider = Mockery::mock(ProviderContract::class);
-    $provider->shouldReceive('validateCredentials')->andReturn(true);
+    $provider->shouldReceive('credentialsError')->andReturn(null);
     $provider->shouldReceive('createSshKey')->andReturn('ssh-key-123');
     $this->mock(ProviderManager::class)->shouldReceive('forAccount')->andReturn($provider);
     $this->provider = $provider;
@@ -134,7 +135,7 @@ it('refuses the server when another takes the Hobby plan\'s place while it waits
     $this->user->forceFill(['plan' => Plan::Hobby])->save();
 
     $provider = Mockery::mock(ProviderContract::class);
-    $provider->shouldReceive('validateCredentials')->andReturn(true);
+    $provider->shouldReceive('credentialsError')->andReturn(null);
     $provider->shouldReceive('createSshKey')->andReturnUsing(function () {
         Server::factory()->forTeam($this->team)->create();
 
@@ -170,4 +171,45 @@ it('holds a member to the team owner\'s plan rather than their own', function ()
     $this->actingAs($admin);
 
     createServerIn($this->team, $this->providerAccount)->assertForbidden();
+});
+
+it('says why the provider refused the credentials and marks the account invalid', function () {
+    $provider = Mockery::mock(ProviderContract::class);
+    $provider->shouldReceive('credentialsError')->andReturn('DigitalOcean refused the API token. It may be wrong, expired, or missing permissions.');
+    $this->mock(ProviderManager::class)->shouldReceive('forAccount')->andReturn($provider);
+
+    $this->actingAs($this->user)
+        ->post("/{$this->team->slug}/servers", [
+            'name' => 'web-1',
+            'provider_account_id' => $this->providerAccount->id,
+            'region' => 'nyc1',
+            'size' => 's-1vcpu-1gb',
+            'type' => 'app',
+        ])
+        ->assertSessionHasErrors(['provider_account_id' => 'DigitalOcean refused the API token. It may be wrong, expired, or missing permissions.']);
+
+    expect($this->providerAccount->fresh())
+        ->is_valid->toBeFalse()
+        ->validation_error->toStartWith('DigitalOcean refused the API token');
+});
+
+it('shows the provider\'s reason when it does not create the server', function () {
+    $provider = Mockery::mock(ProviderContract::class);
+    $provider->shouldReceive('credentialsError')->andReturn(null);
+    $provider->shouldReceive('createSshKey')->andThrow(new ProviderApiException('Failed to create SSH key: rate limit exceeded', 'digitalocean', 429));
+    $this->mock(ProviderManager::class)->shouldReceive('forAccount')->andReturn($provider);
+
+    $this->actingAs($this->user)
+        ->from("/{$this->team->slug}/servers/create")
+        ->post("/{$this->team->slug}/servers", [
+            'name' => 'web-1',
+            'provider_account_id' => $this->providerAccount->id,
+            'region' => 'nyc1',
+            'size' => 's-1vcpu-1gb',
+            'type' => 'app',
+        ])
+        ->assertRedirect("/{$this->team->slug}/servers/create")
+        ->assertSessionHas('error', "The provider didn't create the server. Failed to create SSH key: rate limit exceeded");
+
+    expect($this->team->servers()->count())->toBe(0);
 });

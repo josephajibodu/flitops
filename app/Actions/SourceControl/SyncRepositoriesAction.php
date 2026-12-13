@@ -2,6 +2,7 @@
 
 namespace App\Actions\SourceControl;
 
+use App\Exceptions\SourceControlListException;
 use App\Models\SourceControlAccount;
 use App\Services\SourceControlService;
 use Illuminate\Database\Eloquent\Collection;
@@ -16,9 +17,11 @@ class SyncRepositoriesAction
      * prune any rows the account no longer has access to. Returns the cached
      * rows after the sync, ordered by full_name.
      *
-     * If the provider returns an empty collection (typically a token failure
-     * silently logged by the service), the existing cache is left untouched so
-     * a transient API error does not wipe a previously good list.
+     * When the provider can't be asked, SourceControlListException says why
+     * and the cache is left as it was. An empty list also leaves the cache
+     * alone, so a provider glitch never wipes a previously good list.
+     *
+     * @throws SourceControlListException
      */
     public function execute(SourceControlAccount $account): Collection
     {

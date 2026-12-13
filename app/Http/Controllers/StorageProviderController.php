@@ -37,7 +37,8 @@ class StorageProviderController extends Controller
         $driver = $storageProviderManager->driver($validated['type']);
         $driver->setCredentials($credentials);
 
-        $isValid = $driver->validateCredentials();
+        $error = $driver->credentialsError();
+        $isValid = $error === null;
 
         $team->storageProviders()->create([
             'user_id' => auth()->id(),
@@ -46,12 +47,13 @@ class StorageProviderController extends Controller
             'credentials' => $credentials,
             'is_valid' => $isValid,
             'validated_at' => $isValid ? now() : null,
+            'validation_error' => $error,
         ]);
 
         if (! $isValid) {
             return redirect()
                 ->route('storage-providers.index', $team)
-                ->with('error', 'Storage provider connected but credentials could not be validated. Please check your access key, secret, and bucket name.');
+                ->with('error', "Storage provider saved, but it doesn't work yet: {$error}");
         }
 
         return redirect()

@@ -92,7 +92,7 @@ it('clears the alert when a later backup of the same database succeeds', functio
     $this->user->notify(new DatabaseBackupFailed($otherBackup));
 
     $driver = Mockery::mock(CloudflareR2Driver::class);
-    $driver->shouldReceive('validateCredentials')->andReturn(true);
+    $driver->shouldReceive('credentialsError')->andReturn(null);
     $storageManager = Mockery::mock(StorageProviderManager::class);
     $storageManager->shouldReceive('forAccount')->andReturn($driver);
     app()->instance(StorageProviderManager::class, $storageManager);

@@ -214,7 +214,7 @@ it('deletes the SSH key in the region it was created in', function () {
 it('reports invalid credentials', function () {
     $provider = fakeAws(['DescribeRegions' => 'error:AuthFailure']);
 
-    expect($provider->validateCredentials())->toBeFalse();
+    expect($provider->credentialsError())->toStartWith('AWS refused the access key');
 });
 
 /**

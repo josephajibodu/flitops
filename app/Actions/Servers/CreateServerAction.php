@@ -32,9 +32,12 @@ class CreateServerAction
 
         // Validate provider credentials
         $provider = $this->providers->forAccount($providerAccount);
-        if (! $provider->validateCredentials()) {
+        $credentialsError = $provider->credentialsError();
+        $providerAccount->recordCredentialsCheck($credentialsError);
+
+        if ($credentialsError !== null) {
             throw ValidationException::withMessages([
-                'provider_account_id' => 'Provider credentials are invalid.',
+                'provider_account_id' => $credentialsError,
             ]);
         }
 

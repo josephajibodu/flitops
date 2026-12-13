@@ -44,7 +44,7 @@ type RepositoryList =
     | { status: 'idle' }
     | { status: 'loading' }
     | { status: 'ready'; items: Repository[] }
-    | { status: 'error' };
+    | { status: 'error'; message?: string };
 
 /**
  * Fetch an account's repositories; `sync` asks the provider for a fresh
@@ -73,7 +73,7 @@ async function requestRepositories(
 
         return response.ok
             ? { status: 'ready', items: data.repositories ?? [] }
-            : { status: 'error' };
+            : { status: 'error', message: data.message };
     } catch {
         return { status: 'error' };
     }
@@ -341,8 +341,8 @@ export default function SitesEdit({
                                         )}
                                         {repositories.status === 'error' && (
                                             <p className="text-xs text-destructive">
-                                                Could not load repositories from
-                                                the provider.
+                                                {repositories.message ??
+                                                    'Could not load repositories from the provider.'}
                                             </p>
                                         )}
                                         <InputError

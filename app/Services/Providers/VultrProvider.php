@@ -7,6 +7,7 @@ use App\Data\ProviderRegion;
 use App\Data\ProviderServerResult;
 use App\Data\ProviderServerStatus;
 use App\Data\ProviderSize;
+use App\Enums\Provider;
 use App\Exceptions\ProviderApiException;
 use App\Services\Providers\Concerns\BuildsProviderClient;
 use Illuminate\Http\Client\PendingRequest;
@@ -32,15 +33,9 @@ class VultrProvider implements ProviderContract
             ->withToken($this->apiToken);
     }
 
-    public function validateCredentials(): bool
+    public function credentialsError(): ?string
     {
-        try {
-            $response = $this->http->get('account');
-
-            return $response->successful();
-        } catch (\Exception) {
-            return false;
-        }
+        return $this->credentialsErrorFor(Provider::Vultr->label(), fn () => $this->http->get('account'));
     }
 
     public function getRegions(): Collection

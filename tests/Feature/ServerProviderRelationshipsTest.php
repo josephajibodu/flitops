@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\Servers\CreateServerAction;
+use App\Contracts\ProviderContract;
+use App\Data\KeyPair;
 use App\Data\ServerData;
 use App\Enums\Provider;
 use App\Models\ProviderAccount;
@@ -132,8 +134,8 @@ it('CreateServerAction associates provider region and size when they exist', fun
     ]);
 
     // Mock the provider contract
-    $mockProvider = Mockery::mock(\App\Contracts\ProviderContract::class);
-    $mockProvider->shouldReceive('validateCredentials')->andReturn(true);
+    $mockProvider = Mockery::mock(ProviderContract::class);
+    $mockProvider->shouldReceive('credentialsError')->andReturn(null);
     $mockProvider->shouldReceive('createSshKey')->andReturn('ssh-key-123');
 
     // Mock the provider manager and bind to container
@@ -143,7 +145,7 @@ it('CreateServerAction associates provider region and size when they exist', fun
 
     // Mock the key generator and bind to container
     $this->mock(KeyGenerator::class, function ($mock) {
-        $mock->shouldReceive('generate')->andReturn(new \App\Data\KeyPair(
+        $mock->shouldReceive('generate')->andReturn(new KeyPair(
             publicKey: 'ssh-rsa AAAA...',
             privateKey: '-----BEGIN RSA PRIVATE KEY-----...',
         ));
@@ -191,8 +193,8 @@ it('CreateServerAction handles missing provider region and size gracefully', fun
     // Don't create any region/size records - they should be null
 
     // Mock the provider contract
-    $mockProvider = Mockery::mock(\App\Contracts\ProviderContract::class);
-    $mockProvider->shouldReceive('validateCredentials')->andReturn(true);
+    $mockProvider = Mockery::mock(ProviderContract::class);
+    $mockProvider->shouldReceive('credentialsError')->andReturn(null);
     $mockProvider->shouldReceive('createSshKey')->andReturn('ssh-key-123');
 
     // Mock the provider manager and bind to container
@@ -202,7 +204,7 @@ it('CreateServerAction handles missing provider region and size gracefully', fun
 
     // Mock the key generator and bind to container
     $this->mock(KeyGenerator::class, function ($mock) {
-        $mock->shouldReceive('generate')->andReturn(new \App\Data\KeyPair(
+        $mock->shouldReceive('generate')->andReturn(new KeyPair(
             publicKey: 'ssh-rsa AAAA...',
             privateKey: '-----BEGIN RSA PRIVATE KEY-----...',
         ));

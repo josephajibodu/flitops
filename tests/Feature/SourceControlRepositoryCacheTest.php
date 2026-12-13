@@ -152,7 +152,7 @@ it('deletes rows on sync that are no longer returned by GitHub', function () {
     expect($this->account->repositories()->pluck('provider_repo_id')->all())->toBe(['202']);
 });
 
-it('does not wipe cached rows when GitHub responds with an error', function () {
+it('says why and keeps cached rows when GitHub responds with an error', function () {
     SourceControlRepository::factory()
         ->forAccount($this->account)
         ->create(['provider_repo_id' => '301', 'full_name' => 'octo/keep-me']);
@@ -169,10 +169,33 @@ it('does not wipe cached rows when GitHub responds with an error', function () {
             'team' => $this->team,
             'sourceControlAccount' => $this->account,
         ]))
-        ->assertOk();
+        ->assertStatus(502)
+        ->assertJson(['message' => "GitHub refused FlitOps' access. Reconnect the account under Source control, then try again."]);
 
     expect($this->account->repositories()->pluck('provider_repo_id')->all())->toBe(['301']);
     expect($this->account->fresh()->repositories_synced_at->equalTo($originalSyncedAt))->toBeTrue();
+});
+
+it('keeps repositories past the first page when GitHub fails partway through the list', function () {
+    SourceControlRepository::factory()
+        ->forAccount($this->account)
+        ->create(['provider_repo_id' => '999', 'full_name' => 'octo/on-page-two']);
+
+    Http::fake([
+        'https://api.github.com/user/repos*' => Http::sequence()
+            ->push(collect(range(1, 100))->map(fn (int $id) => githubRepoPayload($id, 'octo', "repo-{$id}"))->all(), 200)
+            ->push(['message' => 'Server Error'], 500),
+    ]);
+
+    $this->actingAs($this->user)
+        ->postJson(route('source-control.repositories.sync', [
+            'team' => $this->team,
+            'sourceControlAccount' => $this->account,
+        ]))
+        ->assertStatus(502)
+        ->assertJson(['message' => 'GitHub answered with an error (HTTP 500). Try again in a moment.']);
+
+    expect($this->account->repositories()->pluck('provider_repo_id')->all())->toBe(['999']);
 });
 
 it('denies sync access for another users source control account', function () {

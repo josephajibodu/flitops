@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\StorageProviderType;
+use Database\Factories\StorageProviderFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StorageProvider extends Model
 {
-    /** @use HasFactory<\Database\Factories\StorageProviderFactory> */
+    /** @use HasFactory<StorageProviderFactory> */
     use HasFactory, HasUlids;
 
     protected $fillable = [
@@ -22,6 +23,7 @@ class StorageProvider extends Model
         'credentials',
         'is_valid',
         'validated_at',
+        'validation_error',
     ];
 
     /**
@@ -69,5 +71,18 @@ class StorageProvider extends Model
     public function backups(): HasMany
     {
         return $this->hasMany(Backup::class);
+    }
+
+    /**
+     * Save the result of a credentials check: valid when there's no error,
+     * otherwise invalid with the reason.
+     */
+    public function recordCredentialsCheck(?string $error): void
+    {
+        $this->update([
+            'is_valid' => $error === null,
+            'validated_at' => $error === null ? now() : $this->validated_at,
+            'validation_error' => $error,
+        ]);
     }
 }

@@ -51,7 +51,8 @@ class ProviderAccountController extends Controller
         $provider = $providerManager->driver($validated['provider']);
         $provider->setCredentials($credentials);
 
-        $isValid = $provider->validateCredentials();
+        $error = $provider->credentialsError();
+        $isValid = $error === null;
 
         $team->providerAccounts()->create([
             'user_id' => auth()->id(),
@@ -60,12 +61,13 @@ class ProviderAccountController extends Controller
             'credentials' => $credentials,
             'is_valid' => $isValid,
             'validated_at' => $isValid ? now() : null,
+            'validation_error' => $error,
         ]);
 
         if (! $isValid) {
             return redirect()
                 ->route('provider-accounts.index', $team)
-                ->with('error', 'Provider account created but credentials could not be validated. Please check your credentials.');
+                ->with('error', "Provider account saved, but its credentials don't work: {$error}");
         }
 
         return redirect()
