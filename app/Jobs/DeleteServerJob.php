@@ -7,6 +7,7 @@ use App\Actions\Sites\CleanupSiteExternalResourcesAction;
 use App\Enums\Provider;
 use App\Enums\ServerStatus;
 use App\Events\ServerDeleted;
+use App\Events\ServerStatusChanged;
 use App\Models\Server;
 use App\Services\Providers\ProviderManager;
 use App\Services\SourceControlService;
@@ -76,14 +77,12 @@ class DeleteServerJob implements ShouldQueue
                 $provider = $providerManager->forAccount($this->server->providerAccount);
 
                 // Delete server at provider if it exists
+                // A server that's already gone counts as deleted there. Any other
+                // failure stops here, so we never forget a server that is still
+                // running and billing the user.
                 if ($this->server->provider_server_id) {
-                    try {
-                        $provider->deleteServer($this->server->provider_server_id);
-                        Log::info("Deleted server at provider: {$this->server->provider_server_id}");
-                    } catch (\Exception $e) {
-                        // Server might already be deleted
-                        Log::warning("Failed to delete server at provider (may already be deleted): {$e->getMessage()}");
-                    }
+                    $provider->deleteServer($this->server->provider_server_id);
+                    Log::info("Deleted server at provider: {$this->server->provider_server_id}");
                 }
 
                 // Delete SSH key at provider
@@ -131,9 +130,8 @@ class DeleteServerJob implements ShouldQueue
             Log::info("Server {$this->server->id} deleted successfully");
 
         } catch (\Exception $e) {
+            // failed() records it once the last try is used up.
             Log::error("Failed to delete server {$this->server->id}: {$e->getMessage()}");
-
-            $this->server->update(['status' => ServerStatus::Error]);
 
             throw $e;
         }
@@ -146,6 +144,25 @@ class DeleteServerJob implements ShouldQueue
     {
         Log::error("DeleteServerJob failed for server {$this->server->id}: {$exception->getMessage()}");
 
-        $this->server->update(['status' => ServerStatus::Error]);
+        $this->markDeletionFailed($exception);
+    }
+
+    /**
+     * Keep the server in the list with the reason, so the user knows it may
+     * still be running at the provider and can delete it again.
+     */
+    private function markDeletionFailed(\Throwable $exception): void
+    {
+        if (! $this->server->exists) {
+            return;
+        }
+
+        $this->server->update([
+            'status' => ServerStatus::Error,
+            'error_message' => "Couldn't delete this server: ".rtrim($exception->getMessage(), '.').". It may still be running at your provider. Delete it again, or remove it in your provider's dashboard.",
+            'meta' => [...($this->server->meta ?? []), 'deletion_failed' => true],
+        ]);
+
+        event(new ServerStatusChanged($this->server, ServerStatus::Deleting));
     }
 }

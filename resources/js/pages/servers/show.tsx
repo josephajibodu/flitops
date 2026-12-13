@@ -101,7 +101,11 @@ export default function ServersShow({
 
     useEffect(() => {
         if (data.status === 'error' && previousStatus.current !== 'error') {
-            toast.error(`Server provisioning failed: ${data.name}`, {
+            const title = data.deletion_failed
+                ? `Could not delete server: ${data.name}`
+                : `Server provisioning failed: ${data.name}`;
+
+            toast.error(title, {
                 description:
                     data.error_message ??
                     'An unexpected error occurred during provisioning.',
@@ -110,7 +114,7 @@ export default function ServersShow({
         }
 
         previousStatus.current = data.status;
-    }, [data.status, data.name, data.error_message]);
+    }, [data.status, data.name, data.error_message, data.deletion_failed]);
 
     const initialLogLines: LogLine[] = (provisioningLogs ?? []).map((log) => ({
         type: log.type as LogLine['type'],
@@ -206,14 +210,16 @@ export default function ServersShow({
                                     <WarningCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
                                     <div className="flex-1 space-y-1">
                                         <p className="font-medium text-red-800 dark:text-red-200">
-                                            Provisioning failed
+                                            {data.deletion_failed
+                                                ? 'Deleting the server failed'
+                                                : 'Provisioning failed'}
                                         </p>
                                         <p className="text-red-700 dark:text-red-300">
                                             {data.error_message ??
                                                 'An unexpected error occurred during provisioning.'}
                                         </p>
                                     </div>
-                                    {can('manage_servers') && (
+                                    {can('manage_servers') && !data.deletion_failed && (
                                         <Button
                                             size="sm"
                                             variant="outline"

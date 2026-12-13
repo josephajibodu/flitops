@@ -6,6 +6,7 @@ use App\Enums\ServerStatus;
 use App\Events\ServerStatusChanged;
 use App\Jobs\DeleteServerJob;
 use App\Models\Server;
+use Illuminate\Support\Arr;
 
 class DeleteServerAction
 {
@@ -13,7 +14,10 @@ class DeleteServerAction
     {
         $previousStatus = $server->status;
 
-        $server->update(['status' => ServerStatus::Deleting]);
+        $server->update([
+            'status' => ServerStatus::Deleting,
+            'meta' => Arr::except($server->meta ?? [], 'deletion_failed'),
+        ]);
 
         event(new ServerStatusChanged($server, $previousStatus));
 

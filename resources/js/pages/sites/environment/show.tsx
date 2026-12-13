@@ -35,7 +35,8 @@ interface Props {
     };
     has_workers: boolean;
     history: EnvironmentHistoryEntry[];
-    env_content?: string;
+    /** Null when the .env couldn't be read from the server. */
+    env_content?: string | null;
 }
 
 export default function SiteEnvironmentShow({
@@ -65,7 +66,7 @@ export default function SiteEnvironmentShow({
 
     // Sync deferred env_content into form once the deferred request resolves
     useEffect(() => {
-        if (env_content !== undefined && !initialized.current) {
+        if (typeof env_content === 'string' && !initialized.current) {
             setFormData('env_content', env_content);
             initialized.current = true;
         }
@@ -137,6 +138,8 @@ export default function SiteEnvironmentShow({
     };
 
     const isLoading = revealed && env_content === undefined;
+    const couldNotRead = env_content === null;
+    const isEditable = typeof env_content === 'string';
 
     return (
         <AppLayout
@@ -186,7 +189,7 @@ export default function SiteEnvironmentShow({
                                         'Menlo, Monaco, "Courier New", monospace',
                                     readOnly:
                                         !revealed ||
-                                        env_content === undefined ||
+                                        !isEditable ||
                                         !can('deploy'),
                                 }}
                             />
@@ -207,6 +210,21 @@ export default function SiteEnvironmentShow({
                                         <EyeIcon className="h-4 w-4" />
                                         Reveal secrets
                                     </Button>
+                                </div>
+                            )}
+
+                            {revealed && couldNotRead && (
+                                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-md bg-background/90 px-6 text-center backdrop-blur-xs">
+                                    <p className="text-sm font-medium text-destructive">
+                                        Couldn&apos;t read the .env file from
+                                        the server.
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                        Saving now would replace it with an
+                                        empty file, so editing is off. Check the
+                                        server is connected, then reload this
+                                        page.
+                                    </p>
                                 </div>
                             )}
 
@@ -265,7 +283,7 @@ export default function SiteEnvironmentShow({
                                     disabled={
                                         form.processing ||
                                         !revealed ||
-                                        env_content === undefined
+                                        !isEditable
                                     }
                                 >
                                     {form.processing && (

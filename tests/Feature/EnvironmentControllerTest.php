@@ -8,6 +8,8 @@ use App\Models\Server;
 use App\Models\Site;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Ssh\SshConnection;
+use App\Services\Ssh\SshService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
@@ -37,6 +39,32 @@ describe('show', function () {
                 ->has('server.data')
                 ->has('site.data')
                 ->has('has_workers')
+            );
+    });
+
+    it('reads the .env from the server when it was never saved here', function (?string $serverAnswer, string $expected) {
+        $connection = Mockery::mock(SshConnection::class);
+        $connection->shouldReceive('exec')->once()->andReturn($serverAnswer ?? '');
+        $connection->shouldReceive('disconnect')->once();
+        $this->mock(SshService::class)->shouldReceive('connect')->once()->andReturn($connection);
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->where('env_content', $expected))
+            );
+    })->with([
+        'the file is there' => ["APP_NAME=MyApp\n", "APP_NAME=MyApp\n"],
+        'there is no file yet' => [null, ''],
+    ]);
+
+    it('says the .env could not be read instead of showing it empty', function () {
+        $this->mock(SshService::class)->shouldReceive('connect')->andThrow(new RuntimeException('Connection timed out'));
+
+        $this->actingAs($this->user)
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->where('env_content', null))
             );
     });
 

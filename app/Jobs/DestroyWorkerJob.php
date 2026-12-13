@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\Worker\DestroyWorker;
+use App\Enums\WorkerStatus;
 use App\Events\ServerProcessesUpdated;
 use App\Models\Worker;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,5 +43,19 @@ class DestroyWorkerJob implements ShouldQueue
         } finally {
             event(new ServerProcessesUpdated($serverId));
         }
+    }
+
+    /**
+     * Once the last try fails, or the job times out, show it as failed
+     * instead of "Deleting" for good, so the user can delete it again.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        if (! $this->worker->exists) {
+            return;
+        }
+
+        $this->worker->update(['status' => WorkerStatus::Failed]);
+        event(new ServerProcessesUpdated($this->worker->server_id));
     }
 }

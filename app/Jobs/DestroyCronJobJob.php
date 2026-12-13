@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\CronJob\DestroyCronJob;
+use App\Enums\CronJobStatus;
 use App\Events\ServerProcessesUpdated;
 use App\Models\CronJob;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,5 +43,19 @@ class DestroyCronJobJob implements ShouldQueue
         } finally {
             event(new ServerProcessesUpdated($serverId));
         }
+    }
+
+    /**
+     * Once the last try fails, or the job times out, show it as failed
+     * instead of "Deleting" for good, so the user can delete it again.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        if (! $this->cronJob->exists) {
+            return;
+        }
+
+        $this->cronJob->update(['status' => CronJobStatus::Failed]);
+        event(new ServerProcessesUpdated($this->cronJob->server_id));
     }
 }

@@ -29,6 +29,8 @@ export interface Server {
     status_label: string;
     status_color: 'gray' | 'blue' | 'yellow' | 'green' | 'red' | 'orange';
     error_message: string | null;
+    /** The error is from a delete that failed, not from provisioning. */
+    deletion_failed?: boolean;
     provisioning_step: ProvisioningStep | null;
     provisioning_steps: ProvisioningStep[];
     type: ServerTypeValue | null;

@@ -712,7 +712,7 @@ describe('site sub-pages', function () {
         ]);
 
         $sshConnectionMock = Mockery::mock(SshConnection::class);
-        $sshConnectionMock->shouldReceive('download')
+        $sshConnectionMock->shouldReceive('exec')
             ->once()
             ->andReturn("APP_NAME=FlitOps\nAPP_ENV=production");
         $sshConnectionMock->shouldReceive('disconnect')->once();
