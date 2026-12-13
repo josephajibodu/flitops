@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\SshKey;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\SshKey
+ * @mixin SshKey
  */
 class SshKeyResource extends JsonResource
 {
@@ -31,6 +32,7 @@ class SshKeyResource extends JsonResource
                     'site_id' => $server->pivot->site_id,
                     'system_user' => $server->pivot->system_user,
                     'status' => $server->pivot->status,
+                    'error_message' => $server->pivot->error_message,
                     'synced_at' => $server->pivot->synced_at?->toIso8601String(),
                 ]);
             }),

@@ -97,4 +97,6 @@ it('emails the server owner the reason, without server passwords, when a sync fa
             && $notification->errorMessage === 'SSH command failed: echo [redacted] | sudo -S chmod 600 .env'
             && $notification->toMail($owner)->subject === 'Environment not applied: example.com';
     });
+
+    expect($site->fresh()->env_sync_error)->toBe('SSH command failed: echo [redacted] | sudo -S chmod 600 .env');
 });

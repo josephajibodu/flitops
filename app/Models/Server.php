@@ -174,7 +174,7 @@ class Server extends Model
     {
         return $this->belongsToMany(SshKey::class, 'server_ssh_key')
             ->using(ServerSshKey::class)
-            ->withPivot(['site_id', 'system_user', 'status', 'synced_at'])
+            ->withPivot(['site_id', 'system_user', 'status', 'error_message', 'synced_at'])
             ->withTimestamps();
     }
 

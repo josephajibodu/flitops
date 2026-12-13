@@ -80,6 +80,7 @@ class SyncSshKeyJob implements ShouldQueue
 
             $this->updatePlacement($systemUser, [
                 'status' => SshKeyStatus::Synced,
+                'error_message' => null,
                 'synced_at' => now(),
             ]);
 
@@ -87,7 +88,10 @@ class SyncSshKeyJob implements ShouldQueue
         } catch (Throwable $e) {
             Log::error("Failed to sync SSH key {$this->sshKey->id} to {$systemUser} on server {$this->server->id}: {$e->getMessage()}");
 
-            $this->updatePlacement($systemUser, ['status' => SshKeyStatus::Failed]);
+            $this->updatePlacement($systemUser, [
+                'status' => SshKeyStatus::Failed,
+                'error_message' => $this->server->redactSecrets($e->getMessage()),
+            ]);
 
             throw $e;
         }

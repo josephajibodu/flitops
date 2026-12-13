@@ -77,6 +77,7 @@ class SiteResource extends JsonResource
             'environment_variables' => $this->whenLoaded('environmentVariables', fn () => $this->environmentVariables->map(fn ($v) => ['key' => $v->key, 'value' => $v->value])->values()->all()),
             'deployment_started_at' => $this->deployment_started_at?->toIso8601String(),
             'deployment_finished_at' => $this->deployment_finished_at?->toIso8601String(),
+            'env_sync_error' => $this->env_sync_error,
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];

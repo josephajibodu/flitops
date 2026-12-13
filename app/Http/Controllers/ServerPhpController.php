@@ -42,6 +42,7 @@ class ServerPhpController extends Controller
                 'installed_version' => $s->installed_version,
                 'is_default' => $s->is_default,
                 'status' => $s->status->value,
+                'install_error' => $s->type_data['install_error'] ?? null,
                 'extensions' => $s->type_data['extensions'] ?? [],
                 'extensions_sync_status' => $s->type_data['extensions_sync_status'] ?? null,
                 'extensions_sync_error' => $s->type_data['extensions_sync_error'] ?? null,

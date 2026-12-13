@@ -63,6 +63,7 @@ class Site extends Model
         'deployment_started_at',
         'deployment_finished_at',
         'push_waiting_at',
+        'env_sync_error',
         'env_content',
     ];
 

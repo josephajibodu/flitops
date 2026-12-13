@@ -89,7 +89,10 @@ class RevokeSshKeyJob implements ShouldQueue
         } catch (Throwable $e) {
             Log::error("Failed to revoke SSH key {$this->sshKeyId} from server {$this->server->id}: {$e->getMessage()}");
 
-            $this->placement()->update(['status' => SshKeyStatus::Failed]);
+            $this->placement()->update([
+                'status' => SshKeyStatus::Failed,
+                'error_message' => $this->server->redactSecrets($e->getMessage()),
+            ]);
 
             throw $e;
         }

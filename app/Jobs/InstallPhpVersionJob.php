@@ -33,7 +33,10 @@ class InstallPhpVersionJob implements ShouldQueue
 
         if ($version === null || $version === '') {
             Log::error('InstallPhpVersionJob: service has no version', ['service_id' => $this->service->id]);
-            $this->service->update(['status' => ServiceStatus::Failed]);
+            $this->service->update([
+                'status' => ServiceStatus::Failed,
+                'type_data' => [...($this->service->type_data ?? []), 'install_error' => 'No PHP version was chosen to install.'],
+            ]);
             broadcast(new ServerPhpUpdated($server));
 
             return;
@@ -48,13 +51,17 @@ class InstallPhpVersionJob implements ShouldQueue
                 'installed_version' => $version,
                 'unit' => "php{$version}-fpm",
                 'status' => ServiceStatus::Active,
+                'type_data' => [...($this->service->type_data ?? []), 'install_error' => null],
             ]);
         } catch (\Throwable $e) {
             Log::error('InstallPhpVersionJob failed', [
                 'service_id' => $this->service->id,
                 'message' => $e->getMessage(),
             ]);
-            $this->service->update(['status' => ServiceStatus::Failed]);
+            $this->service->update([
+                'status' => ServiceStatus::Failed,
+                'type_data' => [...($this->service->type_data ?? []), 'install_error' => $server->redactSecrets($e->getMessage())],
+            ]);
             throw $e;
         } finally {
             broadcast(new ServerPhpUpdated($server));

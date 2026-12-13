@@ -38,6 +38,7 @@ class InstallNodeVersionJob implements ShouldQueue
             $this->server->update([
                 'node_version' => $this->version,
                 'node_status' => ServiceStatus::Active,
+                'meta' => [...($this->server->meta ?? []), 'node_install_error' => null],
             ]);
         } catch (\Throwable $e) {
             Log::error('InstallNodeVersionJob failed', [
@@ -45,7 +46,10 @@ class InstallNodeVersionJob implements ShouldQueue
                 'version' => $this->version->value,
                 'message' => $e->getMessage(),
             ]);
-            $this->server->update(['node_status' => ServiceStatus::Failed]);
+            $this->server->update([
+                'node_status' => ServiceStatus::Failed,
+                'meta' => [...($this->server->meta ?? []), 'node_install_error' => $this->server->redactSecrets($e->getMessage())],
+            ]);
             throw $e;
         } finally {
             broadcast(new ServerRuntimeUpdated($this->server));

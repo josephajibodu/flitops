@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { EmptyState } from '@/components/empty-state';
+import { FailureReason } from '@/components/failure-reason';
 import {
     PhpExtensions,
     type PhpExtensionOption,
@@ -49,6 +50,8 @@ export interface PhpServiceRow {
     installed_version: string | null;
     is_default: boolean;
     status: string;
+    /** Why the last install failed, when status is failed. */
+    install_error: string | null;
     extensions: string[];
     extensions_sync_status: string | null;
     extensions_sync_error: string | null;
@@ -438,6 +441,13 @@ export default function ServerPhpIndex({
                                                     <AutoStatusBadge
                                                         status={s.status}
                                                     />
+                                                    {s.status === 'failed' && (
+                                                        <FailureReason
+                                                            message={
+                                                                s.install_error
+                                                            }
+                                                        />
+                                                    )}
                                                 </TableCell>
                                                 <TableCell>
                                                     {s.is_default ? (

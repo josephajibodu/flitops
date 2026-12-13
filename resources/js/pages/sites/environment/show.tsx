@@ -163,6 +163,19 @@ export default function SiteEnvironmentShow({
                     </p>
                 </div>
 
+                {site.env_sync_error && (
+                    <div className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                        <p className="font-medium">
+                            The last save didn&apos;t reach the server, so it
+                            still has the old values.
+                        </p>
+                        <p className="mt-1 break-words">
+                            {site.env_sync_error}
+                        </p>
+                        <p className="mt-1">Save again to retry.</p>
+                    </div>
+                )}
+
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
                         <div className="relative overflow-hidden rounded-md border shadow-xs [&_.monaco-editor_.line-numbers]:text-right [&_.monaco-editor_.line-numbers]:text-xs">

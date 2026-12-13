@@ -104,6 +104,8 @@ class SyncEnvironmentJob implements ShouldQueue
                 }
             }
 
+            $site->update(['env_sync_error' => null]);
+
             Log::info("Environment variables synced for site {$site->domain}");
 
         } catch (Throwable $e) {
@@ -115,16 +117,18 @@ class SyncEnvironmentJob implements ShouldQueue
 
     /**
      * The new variables were already saved and reported as done, so a sync
-     * that fails for good has to say so: the server's owner is emailed the
-     * reason, since the server's .env still holds the old values.
+     * that fails for good has to say so: the reason shows on the site's
+     * Environment page and the server's owner is emailed it, since the
+     * server's .env still holds the old values.
      */
     public function failed(Throwable $exception): void
     {
         $server = $this->site->server;
+        $reason = $server->redactSecrets($exception->getMessage());
 
-        ($server->team?->owner ?? $server->user)?->notify(
-            new SiteEnvironmentSyncFailed($this->site, $server->redactSecrets($exception->getMessage()))
-        );
+        $this->site->update(['env_sync_error' => $reason]);
+
+        ($server->team?->owner ?? $server->user)?->notify(new SiteEnvironmentSyncFailed($this->site, $reason));
     }
 
     /**

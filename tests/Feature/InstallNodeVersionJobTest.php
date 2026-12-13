@@ -66,7 +66,8 @@ it('marks the switch failed and keeps the old version when it does not complete'
 
     $this->server->refresh();
     expect($this->server->node_version)->toBe(NodeVersion::Node24)
-        ->and($this->server->node_status)->toBe(ServiceStatus::Failed);
+        ->and($this->server->node_status)->toBe(ServiceStatus::Failed)
+        ->and($this->server->meta['node_install_error'])->toBeString()->not->toBe('');
 })->with([
     'no package for that version' => ['', 'v24.11.0'],
     'package from a different major' => ['24.11.0-1nodesource1', 'v24.11.0'],
