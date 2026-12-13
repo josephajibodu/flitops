@@ -2,6 +2,7 @@
 
 use App\Actions\Sites\TriggerDeploymentAction;
 use App\Enums\DeploymentStatus;
+use App\Exceptions\DeploymentBlockedException;
 use App\Jobs\DeploySiteJob;
 use App\Models\Deployment;
 use App\Models\Server;
@@ -38,7 +39,7 @@ it('throws and dispatches nothing when a pending deployment already exists', fun
     Deployment::factory()->pending()->forSite($this->site)->create();
 
     expect(fn () => (new TriggerDeploymentAction)->execute($this->site))
-        ->toThrow(RuntimeException::class, 'already in progress');
+        ->toThrow(DeploymentBlockedException::class, 'already in progress');
 
     Queue::assertNotPushed(DeploySiteJob::class);
 });
@@ -47,7 +48,7 @@ it('throws when a running deployment already exists', function () {
     Deployment::factory()->running()->forSite($this->site)->create();
 
     expect(fn () => (new TriggerDeploymentAction)->execute($this->site))
-        ->toThrow(RuntimeException::class, 'already in progress');
+        ->toThrow(DeploymentBlockedException::class, 'already in progress');
 });
 
 it('enforces a single active deployment per site at the database level', function () {
@@ -92,7 +93,7 @@ it('translates a lost race into the in-progress runtime exception', function () 
     });
 
     expect(fn () => (new TriggerDeploymentAction)->execute($site))
-        ->toThrow(RuntimeException::class, 'already in progress');
+        ->toThrow(DeploymentBlockedException::class, 'already in progress');
 
     expect($site->deployments()->count())->toBe(1);
     Queue::assertNotPushed(DeploySiteJob::class);

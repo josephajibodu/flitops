@@ -8,6 +8,7 @@ use App\Concerns\EscapesShell;
 use App\Enums\WorkerControlAction;
 use App\Enums\WorkerStatus;
 use App\Models\Site;
+use App\Notifications\SiteEnvironmentSyncFailed;
 use App\Services\Ssh\SshConnection;
 use App\Services\Ssh\SshService;
 use Illuminate\Bus\Queueable;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class SyncEnvironmentJob implements ShouldQueue
 {
@@ -102,13 +104,31 @@ class SyncEnvironmentJob implements ShouldQueue
                 }
             }
 
+            $site->update(['env_sync_error' => null]);
+
             Log::info("Environment variables synced for site {$site->domain}");
 
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error("Failed to sync environment for site {$site->domain}: {$e->getMessage()}");
 
             throw $e;
         }
+    }
+
+    /**
+     * The new variables were already saved and reported as done, so a sync
+     * that fails for good has to say so: the reason shows on the site's
+     * Environment page and the server's owner is emailed it, since the
+     * server's .env still holds the old values.
+     */
+    public function failed(Throwable $exception): void
+    {
+        $server = $this->site->server;
+        $reason = $server->redactSecrets($exception->getMessage());
+
+        $this->site->update(['env_sync_error' => $reason]);
+
+        ($server->team?->owner ?? $server->user)?->notify(new SiteEnvironmentSyncFailed($this->site, $reason));
     }
 
     /**

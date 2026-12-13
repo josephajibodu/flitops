@@ -7,6 +7,7 @@ use App\Actions\Sites\RollbackDeploymentAction;
 use App\Actions\Sites\TriggerDeploymentAction;
 use App\Enums\DeploymentStatus;
 use App\Events\DeploymentStatusChanged;
+use App\Exceptions\DeploymentBlockedException;
 use App\Http\Resources\DeploymentResource;
 use App\Http\Resources\ServerResource;
 use App\Http\Resources\SiteResource;
@@ -45,6 +46,11 @@ class DeploymentController extends Controller
                 on: DeploymentStatusChanged::class,
                 channel: new PrivateChannel("site.{$site->id}"),
             ),
+            'pushWaiting' => Inertia::live(
+                fn (): bool => $site->fresh()?->push_waiting_at !== null,
+                on: DeploymentStatusChanged::class,
+                channel: new PrivateChannel("site.{$site->id}"),
+            ),
         ]);
     }
 
@@ -57,8 +63,8 @@ class DeploymentController extends Controller
 
         try {
             $deployment = $triggerDeployment->execute($site, 'manual', $request->user());
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['deploy' => $e->getMessage()]);
+        } catch (DeploymentBlockedException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
         return redirect()
@@ -79,8 +85,8 @@ class DeploymentController extends Controller
 
         try {
             $cancelDeployment->execute($deployment);
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['cancel' => $e->getMessage()]);
+        } catch (DeploymentBlockedException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
         return back()->with('success', 'Deployment cancelled.');
@@ -95,8 +101,8 @@ class DeploymentController extends Controller
 
         try {
             $rollbackDeployment->execute($site, $deployment, $request->user());
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['rollback' => $e->getMessage()]);
+        } catch (DeploymentBlockedException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
         return back()->with('success', "Rolling back to deployment #{$deployment->id}.");

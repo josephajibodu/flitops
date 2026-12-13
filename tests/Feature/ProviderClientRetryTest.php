@@ -41,7 +41,7 @@ it('tries a read again when the provider has a passing error', function (string 
         ->push(['message' => 'Busy'], 503)
         ->push(['account' => [], 'servers' => []], 200);
 
-    expect(providerWithToken($providerClass)->validateCredentials())->toBeTrue();
+    expect(providerWithToken($providerClass)->credentialsError())->toBeNull();
 
     Http::assertSentCount(2);
 })->with('providers');
@@ -51,7 +51,7 @@ it('does not try a read again when the provider refuses the API key', function (
     Sleep::fake();
     Http::fake(fn (Request $request) => Http::response(['message' => 'Unauthorized'], 401));
 
-    expect(providerWithToken($providerClass)->validateCredentials())->toBeFalse();
+    expect(providerWithToken($providerClass)->credentialsError())->toContain('refused the API token');
 
     Http::assertSentCount(1);
 })->with('providers');

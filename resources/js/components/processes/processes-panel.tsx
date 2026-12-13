@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { FailureReason } from '@/components/failure-reason';
 import { Button } from '@/components/ui/button';
 import { CardDescription, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -155,7 +156,9 @@ export function ProcessesPanel({
             ) {
                 const action =
                     WORKER_PENDING_ACTION_LABELS[previousStatus] ?? 'update';
-                toast.error(`Failed to ${action} worker "${w.name}".`);
+                toast.error(`Failed to ${action} worker "${w.name}".`, {
+                    description: w.error_message ?? undefined,
+                });
             }
             previousWorkerStatuses.current[w.id] = w.status;
         });
@@ -202,9 +205,26 @@ export function ProcessesPanel({
                     'X-Requested-With': 'XMLHttpRequest',
                 },
             })
-                .then((r) => r.text())
-                .then((text) => setLogsContent(text))
-                .catch(() => setLogsContent('Failed to load logs.'))
+                .then(async (r) => {
+                    const text = await r.text();
+                    // Our own failures come back as plain text saying why;
+                    // anything else (an expired session, no access) is a page
+                    // that shouldn't be shown as if it were the log.
+                    const isPlainText = r.headers
+                        .get('content-type')
+                        ?.startsWith('text/plain');
+
+                    setLogsContent(
+                        r.ok || isPlainText
+                            ? text
+                            : `Couldn't load the logs (error ${r.status}). Refresh the page and try again.`,
+                    );
+                })
+                .catch(() =>
+                    setLogsContent(
+                        "Couldn't reach FlitOps to load the logs. Check your connection and try again.",
+                    ),
+                )
                 .finally(() => setLogsLoading(false));
         },
         [serverId, teamPath],
@@ -499,6 +519,13 @@ export function ProcessesPanel({
                                                             : undefined
                                                     }
                                                 />
+                                                {w.status === 'failed' && (
+                                                    <FailureReason
+                                                        message={
+                                                            w.error_message
+                                                        }
+                                                    />
+                                                )}
                                             </TableCell>
                                             <TableCell className="text-right font-mono text-xs text-muted-foreground">
                                                 {w.numprocs}
@@ -696,6 +723,15 @@ export function ProcessesPanel({
                                                         status="deleting"
                                                         label="Deleting..."
                                                     />
+                                                ) : c.status === 'failed' ? (
+                                                    <>
+                                                        <AutoStatusBadge status="failed" />
+                                                        <FailureReason
+                                                            message={
+                                                                c.error_message
+                                                            }
+                                                        />
+                                                    </>
                                                 ) : (
                                                     <AutoStatusBadge
                                                         status={

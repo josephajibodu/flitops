@@ -10,6 +10,7 @@ import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { FailureReason } from '@/components/failure-reason';
 import { PageActions } from '@/components/page-actions';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -174,6 +175,13 @@ export default function ProviderAccountsIndex({ accounts }: Props) {
                                                     : 'red'
                                             }
                                         />
+                                        {!account.is_valid && (
+                                            <FailureReason
+                                                message={
+                                                    account.validation_error
+                                                }
+                                            />
+                                        )}
                                     </TableCell>
                                     <TableCell className="text-muted-foreground">
                                         {account.validated_at

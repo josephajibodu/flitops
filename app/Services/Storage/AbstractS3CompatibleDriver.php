@@ -4,6 +4,7 @@ namespace App\Services\Storage;
 
 use App\Concerns\EscapesShell;
 use App\Contracts\StorageProviderContract;
+use Aws\Exception\AwsException;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -20,7 +21,7 @@ abstract class AbstractS3CompatibleDriver implements StorageProviderContract
         $this->credentials = $credentials;
     }
 
-    public function validateCredentials(): bool
+    public function credentialsError(): ?string
     {
         try {
             $marker = '.flitops-connectivity-check-'.Str::random(8);
@@ -28,9 +29,16 @@ abstract class AbstractS3CompatibleDriver implements StorageProviderContract
             $this->disk()->put($marker, 'ok');
             $this->disk()->delete($marker);
 
-            return true;
-        } catch (\Throwable) {
-            return false;
+            return null;
+        } catch (\Throwable $e) {
+            // The storage's own reason, such as an unknown access key or a
+            // missing bucket, is on the exception underneath.
+            $cause = $e->getPrevious();
+            $reason = $cause instanceof AwsException
+                ? ($cause->getAwsErrorMessage() ?: $cause->getMessage())
+                : ($cause?->getMessage() ?: $e->getMessage());
+
+            return "Couldn't write a test file to the bucket: {$reason}";
         }
     }
 

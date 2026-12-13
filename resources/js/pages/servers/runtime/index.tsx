@@ -28,6 +28,8 @@ interface NodeRuntime {
     label: string;
     is_end_of_life: boolean;
     status: string;
+    /** Why the last switch failed, when status is failed. */
+    error: string | null;
 }
 
 interface NodeVersionOption {
@@ -156,6 +158,11 @@ export default function ServerRuntimeIndex({
                                 <p className="text-sm text-destructive">
                                     The last switch failed, so the server may
                                     still be on {node.label}. Try again.
+                                    {node.error && (
+                                        <span className="mt-1 block break-words">
+                                            {node.error}
+                                        </span>
+                                    )}
                                 </p>
                             )}
                             {node.is_end_of_life && !hasFailed && (

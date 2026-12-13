@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\SourceControlListException;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\SourceControlAccount;
@@ -44,6 +45,13 @@ it('lists a gitlab project\'s branches by its encoded path', function () {
     $branches = app(SourceControlService::class)->listBranches(SourceControlAccount::factory()->gitlab()->create(), 'acme/web/app');
 
     expect($branches->all())->toBe([['name' => 'main', 'protected' => true], ['name' => 'feature', 'protected' => false]]);
+});
+
+it('says why when gitlab refuses to list a project\'s branches, instead of an empty list', function () {
+    Http::fake(['gitlab.com/api/v4/projects/*' => Http::response(['message' => '401 Unauthorized'], 401)]);
+
+    expect(fn () => app(SourceControlService::class)->listBranches(SourceControlAccount::factory()->gitlab()->create(), 'acme/web/app'))
+        ->toThrow(SourceControlListException::class, "GitLab refused FlitOps' access. Reconnect the account under Source control, then try again.");
 });
 
 it('reads the top-level files and one file of a gitlab project on a branch', function () {

@@ -62,6 +62,8 @@ class Site extends Model
         'auto_deploy',
         'deployment_started_at',
         'deployment_finished_at',
+        'push_waiting_at',
+        'env_sync_error',
         'env_content',
     ];
 
@@ -93,6 +95,7 @@ class Site extends Model
             'app_port' => 'integer',
             'deployment_started_at' => 'datetime',
             'deployment_finished_at' => 'datetime',
+            'push_waiting_at' => 'datetime',
             'env_content' => 'encrypted',
             'uptime_status' => UptimeStatus::class,
             'uptime_checked_at' => 'datetime',

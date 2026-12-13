@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DatabaseStatus;
+use App\Models\Concerns\RecordsFailureReason;
 use Database\Factories\DatabaseUserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DatabaseUser extends Model
 {
     /** @use HasFactory<DatabaseUserFactory> */
-    use HasFactory;
+    use HasFactory, RecordsFailureReason;
 
     protected $fillable = [
         'server_id',
@@ -21,6 +22,7 @@ class DatabaseUser extends Model
         'permission',
         'host',
         'status',
+        'error_message',
     ];
 
     /**

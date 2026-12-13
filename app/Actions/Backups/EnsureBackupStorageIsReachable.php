@@ -30,18 +30,16 @@ class EnsureBackupStorageIsReachable
             throw new BackupFailedException("This backup's storage provider has been deleted, so the {$operation} couldn't start.");
         }
 
-        $isValid = $this->storageProviderManager->forAccount($storageProvider)->validateCredentials();
+        $error = $this->storageProviderManager->forAccount($storageProvider)->credentialsError();
 
-        $storageProvider->update([
-            'is_valid' => $isValid,
-            'validated_at' => $isValid ? now() : $storageProvider->validated_at,
-        ]);
+        $storageProvider->recordCredentialsCheck($error);
 
-        if (! $isValid) {
+        if ($error !== null) {
             throw new BackupFailedException(sprintf(
-                '%s didn\'t accept the access key on the "%s" storage provider. The key has most likely expired or been revoked (or the bucket was deleted). Update it under Storage providers, then run the %s again.',
-                $storageProvider->type->label(),
+                'The "%s" storage provider (%s) can\'t be used right now. %s Update it under Storage providers, then run the %s again.',
                 $storageProvider->name,
+                $storageProvider->type->label(),
+                rtrim($error, '.').'.',
                 $operation,
             ));
         }

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Concerns\EscapesShell;
 use App\Enums\SshKeyStatus;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Server;
 use App\Models\ServerSshKey;
 use App\Models\SshKey;
@@ -19,7 +20,7 @@ use Throwable;
 
 class RevokeSshKeyJob implements ShouldQueue
 {
-    use Dispatchable, EscapesShell, InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, Dispatchable, EscapesShell, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
 
@@ -89,7 +90,10 @@ class RevokeSshKeyJob implements ShouldQueue
         } catch (Throwable $e) {
             Log::error("Failed to revoke SSH key {$this->sshKeyId} from server {$this->server->id}: {$e->getMessage()}");
 
-            $this->placement()->update(['status' => SshKeyStatus::Failed]);
+            $this->placement()->update([
+                'status' => SshKeyStatus::Failed,
+                'error_message' => $this->server->redactSecrets($e->getMessage()),
+            ]);
 
             throw $e;
         }
@@ -101,5 +105,18 @@ class RevokeSshKeyJob implements ShouldQueue
     private function placement(): Builder
     {
         return ServerSshKey::query()->placement($this->sshKeyId, $this->server->id, $this->systemUser);
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(Throwable $exception): void
+    {
+        $this->placement()->update([
+            'status' => SshKeyStatus::Failed,
+            'error_message' => $this->server->redactSecrets($this->failureReason($exception)),
+        ]);
     }
 }

@@ -237,6 +237,8 @@ it('notifies the server owner when the certificate request fails for good', func
             && str_contains($notification->errorMessage, 'DNS problem')
             && $notification->toMail($owner)->subject === 'SSL certificate request failed: example.com';
     });
+
+    expect($domain->fresh()->ssl_error)->toBe('Certbot failed for example.com: DNS problem');
 });
 
 it('serves the domain over HTTPS on a Caddy server without running certbot', function () {

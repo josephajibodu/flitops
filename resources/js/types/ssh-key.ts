@@ -1,4 +1,9 @@
-export type SshKeyServerStatus = 'pending' | 'syncing' | 'synced' | 'revoking' | 'failed';
+export type SshKeyServerStatus =
+    | 'pending'
+    | 'syncing'
+    | 'synced'
+    | 'revoking'
+    | 'failed';
 
 export interface SshKeyServer {
     id: number;
@@ -8,6 +13,8 @@ export interface SshKeyServer {
     site_id: number | null;
     system_user: string;
     status: SshKeyServerStatus;
+    /** Why the last copy to or removal from this server failed. */
+    error_message?: string | null;
     synced_at: string | null;
 }
 

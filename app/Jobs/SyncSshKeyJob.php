@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Concerns\EscapesShell;
 use App\Enums\SshKeyStatus;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Server;
 use App\Models\ServerSshKey;
 use App\Models\Site;
@@ -25,7 +26,7 @@ use Throwable;
  */
 class SyncSshKeyJob implements ShouldQueue
 {
-    use Dispatchable, EscapesShell, InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, Dispatchable, EscapesShell, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
 
@@ -80,6 +81,7 @@ class SyncSshKeyJob implements ShouldQueue
 
             $this->updatePlacement($systemUser, [
                 'status' => SshKeyStatus::Synced,
+                'error_message' => null,
                 'synced_at' => now(),
             ]);
 
@@ -87,7 +89,10 @@ class SyncSshKeyJob implements ShouldQueue
         } catch (Throwable $e) {
             Log::error("Failed to sync SSH key {$this->sshKey->id} to {$systemUser} on server {$this->server->id}: {$e->getMessage()}");
 
-            $this->updatePlacement($systemUser, ['status' => SshKeyStatus::Failed]);
+            $this->updatePlacement($systemUser, [
+                'status' => SshKeyStatus::Failed,
+                'error_message' => $this->server->redactSecrets($e->getMessage()),
+            ]);
 
             throw $e;
         }
@@ -101,5 +106,18 @@ class SyncSshKeyJob implements ShouldQueue
         ServerSshKey::query()
             ->placement($this->sshKey->id, $this->server->id, $systemUser)
             ->update($attributes);
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(Throwable $exception): void
+    {
+        $this->updatePlacement($this->site?->system_user ?? config('server.user'), [
+            'status' => SshKeyStatus::Failed,
+            'error_message' => $this->server->redactSecrets($this->failureReason($exception)),
+        ]);
     }
 }

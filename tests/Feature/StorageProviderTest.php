@@ -1,6 +1,8 @@
 <?php
 
 use App\Jobs\ValidateStorageProviderJob;
+use App\Models\Backup;
+use App\Models\ServerDatabase;
 use App\Models\StorageProvider;
 use App\Models\Team;
 use App\Models\User;
@@ -36,7 +38,7 @@ describe('store', function () {
     it('connects a Cloudflare R2 provider with valid credentials', function () {
         $mock = Mockery::mock(CloudflareR2Driver::class);
         $mock->shouldReceive('setCredentials')->once();
-        $mock->shouldReceive('validateCredentials')->once()->andReturn(true);
+        $mock->shouldReceive('credentialsError')->once()->andReturn(null);
 
         $managerMock = Mockery::mock(StorageProviderManager::class);
         $managerMock->shouldReceive('driver')->with('cloudflare_r2')->andReturn($mock);
@@ -67,7 +69,7 @@ describe('store', function () {
     it('connects a provider with invalid credentials', function () {
         $mock = Mockery::mock(CloudflareR2Driver::class);
         $mock->shouldReceive('setCredentials')->once();
-        $mock->shouldReceive('validateCredentials')->once()->andReturn(false);
+        $mock->shouldReceive('credentialsError')->once()->andReturn('The access key was refused.');
 
         $managerMock = Mockery::mock(StorageProviderManager::class);
         $managerMock->shouldReceive('driver')->with('cloudflare_r2')->andReturn($mock);
@@ -85,7 +87,8 @@ describe('store', function () {
             ]);
 
         $response->assertRedirect("/{$this->team->slug}/storage-providers");
-        $response->assertSessionHas('error');
+        $response->assertSessionHas('error', "Storage provider saved, but it doesn't work yet: The access key was refused.");
+        $this->assertDatabaseHas('storage_providers', ['validation_error' => 'The access key was refused.']);
 
         $this->assertDatabaseHas('storage_providers', [
             'team_id' => $this->team->id,
@@ -150,9 +153,9 @@ describe('destroy', function () {
 
     it('cannot delete a provider that backups still reference', function () {
         $provider = StorageProvider::factory()->forTeam($this->team)->create();
-        $serverDatabase = \App\Models\ServerDatabase::factory()->create();
+        $serverDatabase = ServerDatabase::factory()->create();
 
-        \App\Models\Backup::factory()->create([
+        Backup::factory()->create([
             'server_database_id' => $serverDatabase->id,
             'storage_provider_id' => $provider->id,
         ]);

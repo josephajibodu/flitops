@@ -52,12 +52,15 @@ interface Props {
         links?: unknown;
         meta?: PaginationMeta;
     };
+    /** A push came in during the running deployment and deploys after it. */
+    pushWaiting: boolean;
 }
 
 export default function SiteDeploymentsIndex({
     server: serverProp,
     site: siteProp,
     deployments,
+    pushWaiting,
 }: Props) {
     const { currentTeam } = usePage<SharedData>().props;
     const teamPath = useTeamPath();
@@ -162,6 +165,13 @@ export default function SiteDeploymentsIndex({
                         </Button>
                     )}
                 </div>
+
+                {pushWaiting && (
+                    <div className="rounded-lg border bg-muted px-4 py-3 text-sm text-foreground">
+                        A push came in during the current deployment. It will
+                        deploy once this one finishes.
+                    </div>
+                )}
 
                 {deploymentList.length === 0 ? (
                     <EmptyState

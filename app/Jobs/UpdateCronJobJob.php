@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Actions\CronJob\UpdateCronJob;
-use App\Enums\CronJobStatus;
 use App\Events\ServerProcessesUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\CronJob;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class UpdateCronJobJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 2;
 
@@ -35,10 +35,21 @@ class UpdateCronJobJob implements ShouldQueue
                 'cron_job_id' => $this->cronJob->id,
                 'message' => $e->getMessage(),
             ]);
-            $this->cronJob->update(['status' => CronJobStatus::Failed]);
+            $this->cronJob->recordFailure($e);
             throw $e;
         } finally {
             event(new ServerProcessesUpdated($this->cronJob->server_id));
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $this->cronJob->recordFailure($this->failureReason($exception));
+        event(new ServerProcessesUpdated($this->cronJob->server_id));
     }
 }

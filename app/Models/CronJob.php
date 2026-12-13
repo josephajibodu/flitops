@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CronJobStatus;
+use App\Models\Concerns\RecordsFailureReason;
 use App\Rules\AllowedProcessUser;
 use App\Rules\NoControlCharacters;
 use App\Rules\ValidCronExpression;
@@ -16,7 +17,7 @@ use RuntimeException;
 class CronJob extends Model
 {
     /** @use HasFactory<CronJobFactory> */
-    use HasFactory;
+    use HasFactory, RecordsFailureReason;
 
     protected $fillable = [
         'server_id',
@@ -26,6 +27,7 @@ class CronJob extends Model
         'frequency',
         'hidden',
         'status',
+        'error_message',
     ];
 
     /**

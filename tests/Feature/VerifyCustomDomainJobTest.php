@@ -59,7 +59,7 @@ it('throws when the A record does not match the server IP', function () {
 
     $job = makeVerifyJob($domain, [['ip' => '198.51.100.1']]);
 
-    expect(fn () => $job->handle())->toThrow(\RuntimeException::class);
+    expect(fn () => $job->handle())->toThrow(RuntimeException::class);
     expect($domain->fresh()->verified_at)->toBeNull();
 
     Queue::assertNotPushed(IssueSslForDomainJob::class);
@@ -78,7 +78,7 @@ it('throws when no A records are found', function () {
 
     $job = makeVerifyJob($domain, []);
 
-    expect(fn () => $job->handle())->toThrow(\RuntimeException::class);
+    expect(fn () => $job->handle())->toThrow(RuntimeException::class);
     expect($domain->fresh()->verified_at)->toBeNull();
 
     Queue::assertNotPushed(IssueSslForDomainJob::class);
@@ -119,4 +119,37 @@ it('skips verification for system domains', function () {
 
     expect($domain->fresh()->verified_at)->toBeNull();
     Queue::assertNotPushed(IssueSslForDomainJob::class);
+});
+
+it('says why the domain could not be verified once it stops checking', function () {
+    $server = Server::factory()->create(['ip_address' => '203.0.113.10']);
+    $site = Site::factory()->create(['server_id' => $server->id]);
+    $domain = SiteDomain::factory()->for($site)->create([
+        'type' => SiteDomainType::Custom,
+        'hostname' => 'example.com',
+        'verified_at' => null,
+    ]);
+    $job = makeVerifyJob($domain, [['ip' => '198.51.100.7']]);
+
+    $error = rescue(fn () => $job->handle(), fn (Throwable $e) => $e, report: false);
+    $job->failed($error);
+
+    expect($domain->fresh()->verification_error)
+        ->toBe('DNS A record for example.com does not point to 203.0.113.10. DNS may not have propagated yet.');
+});
+
+it('forgets an earlier DNS problem once the domain is verified', function () {
+    Queue::fake();
+    $server = Server::factory()->create(['ip_address' => '203.0.113.10']);
+    $site = Site::factory()->create(['server_id' => $server->id]);
+    $domain = SiteDomain::factory()->for($site)->create([
+        'type' => SiteDomainType::Custom,
+        'hostname' => 'example.com',
+        'verified_at' => null,
+        'verification_error' => 'DNS A record for example.com does not point to 203.0.113.10.',
+    ]);
+
+    makeVerifyJob($domain, [['ip' => '203.0.113.10']])->handle();
+
+    expect($domain->fresh()->verification_error)->toBeNull();
 });

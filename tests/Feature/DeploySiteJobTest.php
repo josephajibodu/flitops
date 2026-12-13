@@ -18,9 +18,13 @@ use App\Models\SourceControlAccount;
 use App\Models\Worker;
 use App\Services\Ssh\SshConnection;
 use App\Services\Ssh\SshService;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -408,6 +412,27 @@ it('marks the deployment failed via the failed() hook when the job fails entirel
     Event::assertDispatched(DeploymentStatusChanged::class, fn (DeploymentStatusChanged $e) => $e->event === 'failed');
 });
 
+it('ends the log by saying the deployment ran out of time', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    $deployment = Deployment::factory()->running()->forSite($this->site)->create();
+
+    (new DeploySiteJob($deployment))->failed(new TimeoutExceededException('App\\Jobs\\DeploySiteJob has timed out.'));
+
+    expect($deployment->logs()->where('type', 'error')->pluck('message')->all())->toBe([
+        '[ERROR] The deployment took longer than 10 minutes, so it was stopped. The last step above is the one that was still running.',
+    ])->and($deployment->fresh()->status)->toBe(DeploymentStatus::Failed);
+});
+
+it('adds nothing to the log of a deployment that already failed and said why', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    $deployment = Deployment::factory()->failed()->forSite($this->site)->create();
+
+    (new DeploySiteJob($deployment))->failed(new DeploymentFailedException('Deployment script exited with code 1'));
+
+    expect($deployment->logs()->count())->toBe(0);
+    Event::assertNotDispatched(DeploymentStatusChanged::class);
+});
+
 it('completes the deployment without commit metadata when no git directory exists', function () {
     Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
 
@@ -602,4 +627,71 @@ it('still deploys when the git host cannot be reached for the latest commit', fu
 
     expect($deployment->refresh()->status)->toBe(DeploymentStatus::Finished)
         ->and($deployment->commit_hash)->toBe('a1b2c3d4e5f67890');
+});
+
+it('cuts a long commit message so it fits the 255-character column', function () {
+    $attributes = Deployment::commitAttributes(['hash' => 'abc', 'message' => str_repeat('a', 300)."\n\nBody", 'author' => null]);
+
+    expect(mb_strlen($attributes['commit_message']))->toBe(255)
+        ->and($attributes['commit_message'])->toEndWith('...');
+});
+
+it('shows the database error in the deployment log when the deployment cannot be saved', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
+
+    $service = Mockery::mock(SshService::class);
+    $service->shouldReceive('connect')->andThrow(new QueryException(
+        'pgsql', 'update "deployments" set ...', [], new PDOException('value too long for type character varying(255)'),
+    ));
+
+    expect(fn () => (new DeploySiteJob($deployment))->handle($service))->toThrow(QueryException::class);
+
+    expect($deployment->refresh()->status)->toBe(DeploymentStatus::Failed)
+        ->and($deployment->logs()->where('type', 'error')->pluck('message')->all())
+        ->toBe(['[ERROR] Could not save the deployment: value too long for type character varying(255)']);
+});
+
+it('deploys a push that came in while it ran, once it ends', function (int $exitCode) {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    Queue::fake();
+    $this->site->update(['auto_deploy' => true, 'push_waiting_at' => now()]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
+
+    rescue(fn () => (new DeploySiteJob($deployment))->handle(deploySshServiceMock(deployConnectionMock(exitCode: $exitCode))), report: false);
+
+    $followUp = $this->site->deployments()->latest('id')->first();
+
+    expect($followUp->id)->not->toBe($deployment->id)
+        ->and($followUp->triggered_by)->toBe('webhook')
+        ->and($followUp->status)->toBe(DeploymentStatus::Pending)
+        ->and($this->site->fresh()->push_waiting_at)->toBeNull();
+    Queue::assertPushed(DeploySiteJob::class, fn (DeploySiteJob $job) => $job->deployment->is($followUp));
+})->with(['after a successful deploy' => 0, 'after a failed deploy' => 1]);
+
+it('drops a waiting push when deploy on push was switched off meanwhile', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    Queue::fake();
+    $this->site->update(['auto_deploy' => false, 'push_waiting_at' => now()]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
+
+    (new DeploySiteJob($deployment))->handle(deploySshServiceMock(deployConnectionMock()));
+
+    expect($this->site->deployments()->count())->toBe(1)
+        ->and($this->site->fresh()->push_waiting_at)->toBeNull();
+    Queue::assertNothingPushed();
+});
+
+it('says in its log when a waiting push could not be deployed', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    $this->site->update(['auto_deploy' => true, 'push_waiting_at' => now()]);
+    $deployment = Deployment::factory()->running()->forSite($this->site)->create();
+    $this->mock(Dispatcher::class)->shouldReceive('dispatch')->andThrow(new RuntimeException('Redis is down'));
+
+    (new DeploySiteJob($deployment))->failed(new RuntimeException('worker timed out'));
+
+    expect($deployment->logs()->where('type', 'error')->pluck('message')->all())->toBe([
+        '[ERROR] The deployment stopped before it finished: worker timed out',
+        '[WARNING] A push came in during this deployment, but it could not be deployed afterwards. Something went wrong. Deploy again to include it.',
+    ]);
 });

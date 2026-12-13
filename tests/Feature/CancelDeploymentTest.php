@@ -2,12 +2,14 @@
 
 use App\Actions\Sites\CancelDeploymentAction;
 use App\Enums\DeploymentStatus;
+use App\Exceptions\DeploymentBlockedException;
 use App\Jobs\DeploySiteJob;
 use App\Models\Deployment;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Ssh\SshService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 
@@ -39,21 +41,21 @@ it('cannot cancel a running deployment', function () {
     $deployment = Deployment::factory()->running()->forSite($this->site)->create();
 
     expect(fn () => (new CancelDeploymentAction)->execute($deployment))
-        ->toThrow(\RuntimeException::class, 'already running');
+        ->toThrow(DeploymentBlockedException::class, 'already running');
 });
 
 it('cannot cancel a finished deployment', function () {
     $deployment = Deployment::factory()->finished()->forSite($this->site)->create();
 
     expect(fn () => (new CancelDeploymentAction)->execute($deployment))
-        ->toThrow(\RuntimeException::class, 'Only pending deployments can be cancelled.');
+        ->toThrow(DeploymentBlockedException::class, 'Only pending deployments can be cancelled.');
 });
 
 it('cannot cancel a failed deployment', function () {
     $deployment = Deployment::factory()->failed()->forSite($this->site)->create();
 
     expect(fn () => (new CancelDeploymentAction)->execute($deployment))
-        ->toThrow(\RuntimeException::class, 'Only pending deployments can be cancelled.');
+        ->toThrow(DeploymentBlockedException::class, 'Only pending deployments can be cancelled.');
 });
 
 it('cannot cancel an already-cancelled deployment', function () {
@@ -62,7 +64,7 @@ it('cannot cancel an already-cancelled deployment', function () {
     ]);
 
     expect(fn () => (new CancelDeploymentAction)->execute($deployment))
-        ->toThrow(\RuntimeException::class, 'Only pending deployments can be cancelled.');
+        ->toThrow(DeploymentBlockedException::class, 'Only pending deployments can be cancelled.');
 });
 
 // ---------------------------------------------------------------------------
@@ -87,7 +89,7 @@ it('returns an error when cancelling a running deployment via http', function ()
         ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$deployment->id}/cancel");
 
     $response->assertRedirect();
-    $response->assertSessionHasErrors('cancel');
+    $response->assertSessionHas('error', 'A deployment that is already running cannot be cancelled.');
     expect($deployment->fresh()->status)->toBe(DeploymentStatus::Running);
 });
 
@@ -117,7 +119,7 @@ it('skips ssh execution when the deployment is cancelled before the job runs', f
     // Simulate cancellation arriving while the job was sitting in the queue.
     $deployment->update(['status' => DeploymentStatus::Cancelled]);
 
-    $sshService = Mockery::mock(\App\Services\Ssh\SshService::class);
+    $sshService = Mockery::mock(SshService::class);
     $sshService->shouldNotReceive('connect');
 
     $job = new DeploySiteJob($deployment);

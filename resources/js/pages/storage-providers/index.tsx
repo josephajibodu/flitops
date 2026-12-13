@@ -9,6 +9,7 @@ import { useState } from 'react';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { FailureReason } from '@/components/failure-reason';
 import { PageActions } from '@/components/page-actions';
 import { StatusBadge } from '@/components/status-badge';
 import { ConnectStorageDrawer } from '@/components/storage-providers/connect-storage-drawer';
@@ -156,6 +157,13 @@ export default function StorageProvidersIndex({
                                                     : 'red'
                                             }
                                         />
+                                        {!provider.is_valid && (
+                                            <FailureReason
+                                                message={
+                                                    provider.validation_error
+                                                }
+                                            />
+                                        )}
                                     </TableCell>
                                     <TableCell className="text-muted-foreground">
                                         {provider.validated_at

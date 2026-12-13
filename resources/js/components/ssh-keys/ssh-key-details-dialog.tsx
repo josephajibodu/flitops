@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { useState } from 'react';
 
 import { CopyButton } from '@/components/copy-button';
+import { FailureReason } from '@/components/failure-reason';
 import { StatusBadge, type StatusColor } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -138,12 +139,21 @@ export function SshKeyDetailsDialog({
                                             key={placementKey(server)}
                                             className="flex items-center justify-between gap-2 rounded-md border p-2.5"
                                         >
-                                            <span className="truncate text-sm font-medium">
-                                                {server.name}
-                                                <span className="ml-2 font-mono text-xs text-muted-foreground">
-                                                    {server.system_user}
+                                            <div className="min-w-0">
+                                                <span className="block truncate text-sm font-medium">
+                                                    {server.name}
+                                                    <span className="ml-2 font-mono text-xs text-muted-foreground">
+                                                        {server.system_user}
+                                                    </span>
                                                 </span>
-                                            </span>
+                                                {server.status === 'failed' && (
+                                                    <FailureReason
+                                                        message={
+                                                            server.error_message
+                                                        }
+                                                    />
+                                                )}
+                                            </div>
                                             <div className="flex shrink-0 items-center gap-2">
                                                 <StatusBadge
                                                     status={info.label}

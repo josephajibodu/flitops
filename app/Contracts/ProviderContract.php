@@ -18,9 +18,10 @@ interface ProviderContract
     public function setCredentials(array $credentials): void;
 
     /**
-     * Validate that the credentials are valid by making an API call.
+     * Check the credentials with an API call: null when they work, otherwise
+     * why they don't, in words fit to show the user.
      */
-    public function validateCredentials(): bool;
+    public function credentialsError(): ?string;
 
     /**
      * Get available regions for this provider.

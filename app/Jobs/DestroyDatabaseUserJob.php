@@ -42,4 +42,18 @@ class DestroyDatabaseUserJob implements ShouldQueue
             event(new ServerDatabasesUpdated($server));
         }
     }
+
+    /**
+     * Once the last try fails, or the job times out, show it as failed
+     * instead of "Deleting" for good, so the user can delete it again.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        if (! $this->databaseUser->exists) {
+            return;
+        }
+
+        $this->databaseUser->recordFailure($exception);
+        event(new ServerDatabasesUpdated($this->databaseUser->server));
+    }
 }

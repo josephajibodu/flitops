@@ -5,9 +5,9 @@ namespace App\Jobs;
 use App\Actions\Worker\CreateWorker;
 use App\Actions\Worker\DestroyWorker;
 use App\Concerns\EscapesShell;
-use App\Enums\WorkerStatus;
 use App\Events\ServerProcessesUpdated;
 use App\Exceptions\SshCommandException;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Site;
 use App\Notifications\SiteOctaneFailed;
 use App\Services\Ssh\SshService;
@@ -28,7 +28,7 @@ use Throwable;
  */
 class SyncSiteOctaneJob implements ShouldQueue
 {
-    use EscapesShell, InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, EscapesShell, InteractsWithQueue, Queueable, SerializesModels;
 
     /**
      * Installs the FrankenPHP program for every site on the server, unless
@@ -152,7 +152,7 @@ BASH;
             Log::error('Octane could not be switched back off after a failed switch-on', ['site_id' => $site->id, 'message' => $exception->getMessage()]);
 
             $site->update(['octane_server' => null]);
-            $site->servingWorker()->update(['status' => WorkerStatus::Failed]);
+            $site->servingWorker()->first()?->recordFailure($exception);
 
             return false;
         }
@@ -188,5 +188,21 @@ BASH;
     private function waitForPortScript(int $port): string
     {
         return "for attempt in \$(seq 1 30); do if (exec 3<>/dev/tcp/127.0.0.1/{$port}) 2>/dev/null; then exit 0; fi; sleep 1; done; exit 1";
+    }
+
+    /**
+     * The queue stopped the switch, most likely for taking too long, so the
+     * Octane process shows as failed with why, rather than busy for good.
+     */
+    public function failed(Throwable $exception): void
+    {
+        $site = $this->site->fresh();
+
+        if ($site === null) {
+            return;
+        }
+
+        $site->servingWorker()->first()?->recordFailure($this->failureReason($exception));
+        event(new ServerProcessesUpdated($site->server_id));
     }
 }

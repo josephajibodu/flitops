@@ -51,6 +51,7 @@ class ServerResource extends JsonResource
                 ->values()
                 ->all(),
             'error_message' => $this->error_message,
+            'deletion_failed' => (bool) ($this->meta['deletion_failed'] ?? false),
             'php_version' => $this->php_version,
             'type' => $this->type?->value,
             'type_label' => $this->type?->label(),

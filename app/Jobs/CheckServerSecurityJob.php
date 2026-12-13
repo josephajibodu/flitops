@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Actions\SecurityAdvisories\RecordSecurityCheckAction;
 use App\Enums\SecurityCheckStatus;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\ServerSecurityCheck;
 use App\Services\Ssh\SshService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,7 +20,7 @@ use Throwable;
  */
 class CheckServerSecurityJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 1;
 
@@ -54,5 +55,18 @@ class CheckServerSecurityJob implements ShouldQueue
                 'checked_at' => now(),
             ]);
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(Throwable $exception): void
+    {
+        app(RecordSecurityCheckAction::class)->execute($this->check, SecurityCheckStatus::CheckFailed, [
+            'detail' => "We couldn't check this server: {$this->failureReason($exception)}",
+            'checked_at' => now(),
+        ]);
     }
 }

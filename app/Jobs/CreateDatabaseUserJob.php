@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Actions\Database\CreateDatabaseUser;
 use App\Enums\DatabaseStatus;
 use App\Events\ServerDatabasesUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\DatabaseUser;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 
 class CreateDatabaseUserJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 2;
 
@@ -36,10 +37,21 @@ class CreateDatabaseUserJob implements ShouldQueue
                 'database_user_id' => $this->databaseUser->id,
                 'message' => $e->getMessage(),
             ]);
-            $this->databaseUser->update(['status' => DatabaseStatus::Failed]);
+            $this->databaseUser->recordFailure($e);
             throw $e;
         } finally {
             event(new ServerDatabasesUpdated($this->databaseUser->server));
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $this->databaseUser->recordFailure($this->failureReason($exception));
+        event(new ServerDatabasesUpdated($this->databaseUser->server));
     }
 }

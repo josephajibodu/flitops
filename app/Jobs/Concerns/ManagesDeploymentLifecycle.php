@@ -2,16 +2,20 @@
 
 namespace App\Jobs\Concerns;
 
+use App\Actions\Sites\TriggerDeploymentAction;
 use App\Enums\DeploymentStatus;
 use App\Enums\SiteStatus;
 use App\Enums\WorkerStatus;
 use App\Events\DeploymentOutput as DeploymentOutputEvent;
 use App\Events\DeploymentStatusChanged;
 use App\Events\ServerProcessesUpdated;
+use App\Exceptions\DeploymentBlockedException;
+use App\Jobs\RollbackSiteJob;
 use App\Models\Site;
 use App\Models\Worker;
 use App\Services\PhpRuntimeResolver;
 use App\Services\Ssh\SshConnection;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -161,6 +165,7 @@ trait ManagesDeploymentLifecycle
 
         $this->logOutput('Deployment completed successfully!', 'success');
         $this->broadcastStatus('finished');
+        $this->startWaitingPush($site);
     }
 
     /**
@@ -178,14 +183,52 @@ trait ManagesDeploymentLifecycle
 
         $site->update(['status' => SiteStatus::Failed]);
         $this->broadcastStatus('failed');
+        $this->startWaitingPush($site);
     }
 
     /**
-     * Handle job failure (timeout, worker crash, etc.) — ensure status is updated.
+     * Deploy a push that came in while this deployment ran. This one has
+     * ended either way, so it no longer blocks it. A deploy that can't start
+     * is noted in this deployment's log, since nothing else would show it.
+     */
+    private function startWaitingPush(Site $site): void
+    {
+        try {
+            app(TriggerDeploymentAction::class)->startWaitingPush($site);
+        } catch (\Throwable $e) {
+            Log::warning("Could not deploy the push that waited on deployment {$this->deployment->id}: {$e->getMessage()}");
+
+            $reason = $e instanceof DeploymentBlockedException
+                ? $e->getMessage()
+                : 'Something went wrong. Deploy again to include it.';
+
+            try {
+                $this->logOutput("[WARNING] A push came in during this deployment, but it could not be deployed afterwards. {$reason}", 'error');
+            } catch (\Throwable) {
+                // Already in the application log above.
+            }
+        }
+    }
+
+    /**
+     * The job was stopped before it could finish on its own: it ran out of
+     * time, or the queue worker died. The log would otherwise just stop, so
+     * it gets a last line saying why. A failure handle() already recorded is
+     * left as it is.
      */
     public function failed(\Throwable $e): void
     {
         Log::error(class_basename($this)." failed for deployment {$this->deployment->id}: {$e->getMessage()}");
+
+        if ($this->deployment->fresh()?->status === DeploymentStatus::Failed) {
+            return;
+        }
+
+        $what = $this instanceof RollbackSiteJob ? 'rollback' : 'deployment';
+
+        $this->logOutput($e instanceof TimeoutExceededException
+            ? sprintf('[ERROR] The %s took longer than %d minutes, so it was stopped. The last step above is the one that was still running.', $what, intdiv($this->timeout, 60))
+            : "[ERROR] The {$what} stopped before it finished: {$e->getMessage()}", 'error');
 
         $this->markDeploymentFailed($this->deployment->site);
     }

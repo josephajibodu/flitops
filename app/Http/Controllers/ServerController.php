@@ -22,6 +22,7 @@ use App\Events\ServerActionsUpdated;
 use App\Events\ServerDeleted;
 use App\Events\ServerSitesUpdated;
 use App\Events\ServerStatusChanged;
+use App\Exceptions\ProviderApiException;
 use App\Http\Requests\StoreCustomServerRequest;
 use App\Http\Requests\StoreServerRequest;
 use App\Http\Resources\ProviderAccountResource;
@@ -99,11 +100,17 @@ class ServerController extends Controller
     {
         $team->ensureRoomForAnotherServer();
 
-        $server = $action->execute(
-            user: auth()->user(),
-            team: $team,
-            data: ServerData::from($request->validated()),
-        );
+        try {
+            $server = $action->execute(
+                user: auth()->user(),
+                team: $team,
+                data: ServerData::from($request->validated()),
+            );
+        } catch (ProviderApiException $e) {
+            report($e);
+
+            return back()->with('error', "The provider didn't create the server. {$e->getMessage()}");
+        }
 
         return redirect()
             ->route('servers.show', [$team, $server])

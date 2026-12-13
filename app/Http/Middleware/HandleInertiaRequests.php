@@ -7,9 +7,12 @@ use App\Enums\TeamPermission;
 use App\Models\Server;
 use App\Models\Team;
 use App\Models\User;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -21,6 +24,35 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $this->toastSessionMessages($request);
+
+        return parent::handle($request, $next);
+    }
+
+    /**
+     * Controllers report outcomes with `->with('error' | 'success', ...)`.
+     * Turn those into the toast every page shows, so no page has to look
+     * for them itself. An error wins when both are set.
+     */
+    private function toastSessionMessages(Request $request): void
+    {
+        if (! $request->hasSession()) {
+            return;
+        }
+
+        foreach (['error', 'success'] as $type) {
+            $message = $request->session()->get($type);
+
+            if (is_string($message) && $message !== '') {
+                Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+
+                return;
+            }
+        }
+    }
 
     /**
      * Determines the current asset version.
@@ -71,8 +103,6 @@ class HandleInertiaRequests extends Middleware
             'alerts' => fn () => $user ? $this->alertsFor($user) : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'flash' => [
-                'success' => $request->session()->get('success'),
-                'error' => $request->session()->get('error'),
                 'deployment_started' => $request->session()->get('deployment_started'),
             ],
         ];

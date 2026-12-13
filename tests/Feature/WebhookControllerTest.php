@@ -1,13 +1,16 @@
 <?php
 
+use App\Actions\Sites\TriggerDeploymentAction;
 use App\Enums\DeploymentStatus;
 use App\Enums\RepositoryProvider;
+use App\Enums\SiteStatus;
 use App\Jobs\DeploySiteJob;
 use App\Models\Deployment;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -258,8 +261,9 @@ it('returns a message when a deployment is already in progress', function () {
     $body = json_encode($payload);
     $response = $this->postJson('/webhook/'.$site->webhook_secret, $payload, githubHeaders($body, $site->webhook_secret));
 
-    $response->assertOk()->assertJson(['message' => 'A deployment is already in progress for this site.']);
-    expect(Deployment::count())->toBe(1); // No new deployment created
+    $response->assertOk()->assertJson(['message' => 'A deployment is in progress. This push will deploy once it finishes.']);
+    expect(Deployment::count())->toBe(1) // No new deployment yet: it starts once the running one ends.
+        ->and($site->fresh()->push_waiting_at)->not->toBeNull();
 });
 
 it('does not deploy when github pings a newly added webhook', function () {
@@ -350,3 +354,24 @@ it('records the pushed commit on the deployment as soon as the webhook arrives',
         ]]]]],
     ]],
 ]);
+
+it('answers a push with an error, not a skipped message, when the deployment cannot be saved', function () {
+    $site = makeSite();
+    $this->mock(TriggerDeploymentAction::class)->shouldReceive('execute')->andThrow(new QueryException(
+        'pgsql', 'insert into "deployments" ...', [], new PDOException('value too long for type character varying(255)'),
+    ));
+
+    $body = json_encode(githubPayload());
+    $this->postJson('/webhook/'.$site->webhook_secret, githubPayload(), githubHeaders($body, $site->webhook_secret))
+        ->assertServerError();
+});
+
+it('does not keep a push waiting when the site is blocked for another reason', function () {
+    $site = makeSite(['status' => SiteStatus::Isolating]);
+
+    $body = json_encode(githubPayload());
+    $this->postJson('/webhook/'.$site->webhook_secret, githubPayload(), githubHeaders($body, $site->webhook_secret))
+        ->assertOk()->assertJson(['message' => 'This site is being moved to its own user. Deploy again once that finishes.']);
+
+    expect($site->fresh()->push_waiting_at)->toBeNull();
+});

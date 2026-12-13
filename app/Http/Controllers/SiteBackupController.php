@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Backups\DeleteBackup;
 use App\Actions\Backups\RunSqliteBackup;
 use App\Enums\PlanFeature;
+use App\Exceptions\BackupFailedException;
 use App\Models\Backup;
 use App\Models\Server;
 use App\Models\Site;
@@ -59,19 +61,15 @@ class SiteBackupController extends Controller
         Server $server,
         Site $site,
         Backup $backup,
-        StorageProviderManager $storageProviderManager,
+        DeleteBackup $deleteBackup,
     ): RedirectResponse {
         $this->authorize('deleteBackups', $site);
 
-        if ($backup->storage_path) {
-            try {
-                $storageProviderManager->forAccount($backup->storageProvider)->delete($backup->storage_path);
-            } catch (\Throwable) {
-                // Best effort — still remove the row so it stops cluttering the list.
-            }
+        try {
+            $deleteBackup->execute($backup);
+        } catch (BackupFailedException $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        $backup->delete();
 
         return redirect()
             ->back()

@@ -43,4 +43,18 @@ class DestroyWorkerJob implements ShouldQueue
             event(new ServerProcessesUpdated($serverId));
         }
     }
+
+    /**
+     * Once the last try fails, or the job times out, show it as failed
+     * instead of "Deleting" for good, so the user can delete it again.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        if (! $this->worker->exists) {
+            return;
+        }
+
+        $this->worker->recordFailure($exception);
+        event(new ServerProcessesUpdated($this->worker->server_id));
+    }
 }

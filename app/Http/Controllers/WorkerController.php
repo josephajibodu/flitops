@@ -107,16 +107,25 @@ class WorkerController extends Controller
     {
         $this->authorize('view', $server);
 
+        $headers = ['Content-Type' => 'text/plain; charset=UTF-8'];
+
         try {
             $connection = $this->sshService->connect($server);
-            $content = $connection->download($worker->logFilePath());
-            $connection->disconnect();
-        } catch (\Throwable) {
-            $content = 'Could not retrieve log file from server.';
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response("Couldn't connect to {$server->name} to read the log: ".$server->redactSecrets($e->getMessage()), 502, $headers);
         }
 
-        return response($content, 200, [
-            'Content-Type' => 'text/plain; charset=UTF-8',
-        ]);
+        try {
+            $content = $connection->download($worker->logFilePath());
+        } catch (\RuntimeException) {
+            // A worker that hasn't printed anything yet has no log file.
+            $content = "There's no log file yet at {$worker->logFilePath()}. The worker hasn't written anything to it.";
+        } finally {
+            $connection->disconnect();
+        }
+
+        return response($content, 200, $headers);
     }
 }

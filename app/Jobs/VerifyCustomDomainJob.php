@@ -45,10 +45,24 @@ class VerifyCustomDomainJob implements ShouldQueue
             throw new \RuntimeException("DNS A record for {$this->siteDomain->hostname} does not point to {$serverIp}. DNS may not have propagated yet.");
         }
 
-        $this->siteDomain->update(['verified_at' => now()]);
+        $this->siteDomain->update(['verified_at' => now(), 'verification_error' => null]);
         broadcast(new SiteDomainsUpdated($this->siteDomain->site));
 
         IssueSslForDomainJob::dispatch($this->siteDomain, $this->siteDomain->site);
+    }
+
+    /**
+     * After the last check, show why the domain couldn't be verified, such
+     * as its DNS pointing somewhere else, instead of just "Unverified".
+     */
+    public function failed(\Throwable $exception): void
+    {
+        if (! $this->siteDomain->exists) {
+            return;
+        }
+
+        $this->siteDomain->update(['verification_error' => $exception->getMessage()]);
+        broadcast(new SiteDomainsUpdated($this->siteDomain->site));
     }
 
     protected function resolveARecords(string $hostname): array

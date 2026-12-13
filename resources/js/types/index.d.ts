@@ -91,8 +91,6 @@ export interface SharedData {
     sidebarOpen: boolean;
     alerts: AppAlert[];
     flash?: {
-        success?: string;
-        error?: string;
         deployment_started?: { commit: string; site: string };
     };
     [key: string]: unknown;

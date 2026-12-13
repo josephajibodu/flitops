@@ -5,6 +5,7 @@ use App\Enums\DeploymentStatus;
 use App\Enums\ProjectType;
 use App\Enums\SiteStatus;
 use App\Enums\WorkerStatus;
+use App\Exceptions\DeploymentBlockedException;
 use App\Exceptions\DeploymentFailedException;
 use App\Jobs\RollbackSiteJob;
 use App\Models\Deployment;
@@ -16,6 +17,8 @@ use App\Models\Worker;
 use App\Services\Deployment\DeploymentStrategy;
 use App\Services\Ssh\SshConnection;
 use App\Services\Ssh\SshService;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 
@@ -60,7 +63,7 @@ it('cannot roll back to a deployment from another site', function () {
     $target = Deployment::factory()->finished()->forSite($otherSite)->create();
 
     expect(fn () => (new RollbackDeploymentAction)->execute($this->site, $target))
-        ->toThrow(RuntimeException::class, 'does not belong to this site');
+        ->toThrow(DeploymentBlockedException::class, 'does not belong to this site');
 
     Queue::assertNotPushed(RollbackSiteJob::class);
 });
@@ -69,7 +72,7 @@ it('cannot roll back to a deployment that is not finished', function () {
     $target = Deployment::factory()->failed()->forSite($this->site)->create();
 
     expect(fn () => (new RollbackDeploymentAction)->execute($this->site, $target))
-        ->toThrow(RuntimeException::class, 'Only a finished deployment can be rolled back to.');
+        ->toThrow(DeploymentBlockedException::class, 'Only a finished deployment can be rolled back to.');
 
     Queue::assertNotPushed(RollbackSiteJob::class);
 });
@@ -79,7 +82,7 @@ it('cannot roll back when a deployment is already in progress', function () {
     Deployment::factory()->running()->forSite($this->site)->create();
 
     expect(fn () => (new RollbackDeploymentAction)->execute($this->site, $target))
-        ->toThrow(RuntimeException::class, 'already in progress');
+        ->toThrow(DeploymentBlockedException::class, 'already in progress');
 
     Queue::assertNotPushed(RollbackSiteJob::class);
 });
@@ -107,7 +110,7 @@ it('returns an error when rolling back to a non-finished deployment via http', f
         ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$target->id}/rollback");
 
     $response->assertRedirect();
-    $response->assertSessionHasErrors('rollback');
+    $response->assertSessionHas('error', 'Only a finished deployment can be rolled back to.');
     Queue::assertNotPushed(RollbackSiteJob::class);
 });
 
@@ -304,4 +307,35 @@ it('skips ssh execution when the rollback is cancelled before the job runs', fun
     $job->handle($sshService, app(DeploymentStrategy::class));
 
     expect($rollback->fresh()->status)->toBe(DeploymentStatus::Cancelled);
+});
+
+it('shows the database error in the rollback log when the rollback cannot be saved', function () {
+    $target = Deployment::factory()->finished()->forSite($this->site)->create();
+    $rollback = Deployment::factory()->pending()->forSite($this->site)->create([
+        'triggered_by' => 'rollback',
+        'rollback_of_deployment_id' => $target->id,
+        'release_path' => $target->ulid,
+    ]);
+
+    $sshService = Mockery::mock(SshService::class);
+    $sshService->shouldReceive('connect')->andThrow(new QueryException(
+        'pgsql', 'update "deployments" set ...', [], new PDOException('value too long for type character varying(255)'),
+    ));
+
+    expect(fn () => (new RollbackSiteJob($rollback))->handle($sshService, app(DeploymentStrategy::class)))
+        ->toThrow(QueryException::class);
+
+    expect($rollback->fresh()->status)->toBe(DeploymentStatus::Failed)
+        ->and($rollback->logs()->where('type', 'error')->pluck('message')->all())
+        ->toBe(['[ERROR] Could not save the rollback: value too long for type character varying(255)']);
+});
+
+it('removes the rollback when it cannot be queued, so later deploys are not blocked', function () {
+    $target = Deployment::factory()->finished()->forSite($this->site)->create();
+    $this->mock(Dispatcher::class)->shouldReceive('dispatch')->andThrow(new RuntimeException('Redis is down'));
+
+    expect(fn () => (new RollbackDeploymentAction)->execute($this->site, $target))
+        ->toThrow(RuntimeException::class, 'Redis is down');
+
+    expect($this->site->deployments()->pluck('id')->all())->toBe([$target->id]);
 });

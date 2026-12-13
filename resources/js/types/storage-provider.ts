@@ -7,6 +7,8 @@ export interface StorageProvider {
     bucket: string | null;
     is_valid: boolean;
     validated_at: string | null;
+    /** Why the credentials were last refused, if they were. */
+    validation_error: string | null;
     created_at: string;
     updated_at: string;
 }

@@ -55,16 +55,15 @@ class DeploySiteJob implements ShouldQueue
 
         Log::info("Starting deployment {$this->deployment->id} for site {$site->domain}");
 
-        // Update status to running
-        $this->deployment->update([
-            'status' => DeploymentStatus::Running,
-            'started_at' => now(),
-            ...$this->expectedCommit($site),
-        ]);
-
-        $this->broadcastStatus('started');
-
         try {
+            $this->deployment->update([
+                'status' => DeploymentStatus::Running,
+                'started_at' => now(),
+                ...$this->expectedCommit($site),
+            ]);
+
+            $this->broadcastStatus('started');
+
             // Deployment execution (remote)
             $connection = $sshService->connect($server);
 
@@ -121,6 +120,8 @@ class DeploySiteJob implements ShouldQueue
             $this->markDeploymentFailed($site);
             throw $e;
         } catch (QueryException $e) {
+            // The database's own reason, without the SQL query around it.
+            $this->logOutput('[ERROR] Could not save the deployment: '.($e->getPrevious()?->getMessage() ?? $e->getMessage()), 'error');
             Log::error("Deployment {$this->deployment->id} persistence failed: {$e->getMessage()}");
             $this->markDeploymentFailed($site);
             throw $e;

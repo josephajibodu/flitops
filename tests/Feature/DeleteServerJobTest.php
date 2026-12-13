@@ -1,9 +1,13 @@
 <?php
 
+use App\Actions\Servers\DeleteServerAction;
 use App\Actions\Servers\RevokeFlitopsAccessAction;
 use App\Actions\Sites\CleanupSiteExternalResourcesAction;
 use App\Contracts\ProviderContract;
+use App\Enums\ServerStatus;
 use App\Events\ServerDeleted;
+use App\Events\ServerStatusChanged;
+use App\Exceptions\ProviderApiException;
 use App\Jobs\DeleteServerJob;
 use App\Models\Server;
 use App\Models\Site;
@@ -12,6 +16,7 @@ use App\Services\Providers\ProviderManager;
 use App\Services\SourceControlService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -234,4 +239,46 @@ it('does not try to remove our SSH key from a provider server it is destroying',
     );
 
     $this->assertDatabaseMissing('servers', ['id' => $server->id]);
+});
+
+it('keeps the server when the provider refuses to delete it, so it is not forgotten while still billing', function () {
+    $server = Server::factory()->create(['provider_server_id' => '12345', 'meta' => []]);
+
+    $mockProvider = Mockery::mock(ProviderContract::class);
+    $mockProvider->shouldReceive('deleteServer')->andThrow(new ProviderApiException('Failed to delete server: token expired', 'hetzner', 401));
+    $this->mock(ProviderManager::class)->shouldReceive('forAccount')->andReturn($mockProvider);
+
+    $job = new DeleteServerJob($server);
+
+    expect(fn () => $job->handle(
+        app(ProviderManager::class),
+        app(SourceControlService::class),
+        app(CleanupSiteExternalResourcesAction::class),
+        app(RevokeFlitopsAccessAction::class),
+    ))->toThrow(ProviderApiException::class);
+
+    $this->assertDatabaseHas('servers', ['id' => $server->id]);
+});
+
+it('tells the user why deleting the server failed once it stops retrying', function () {
+    Event::fake([ServerStatusChanged::class]);
+    $server = Server::factory()->create(['status' => ServerStatus::Deleting, 'meta' => ['provider_ssh_key_id' => 'key-1']]);
+
+    (new DeleteServerJob($server))->failed(new ProviderApiException('Failed to delete server: token expired', 'hetzner', 401));
+
+    $server->refresh();
+
+    expect($server->status)->toBe(ServerStatus::Error)
+        ->and($server->error_message)->toBe("Couldn't delete this server: Failed to delete server: token expired. It may still be running at your provider. Delete it again, or remove it in your provider's dashboard.")
+        ->and($server->meta)->toBe(['provider_ssh_key_id' => 'key-1', 'deletion_failed' => true]);
+    Event::assertDispatched(ServerStatusChanged::class);
+});
+
+it('clears an earlier failed delete when the user deletes the server again', function () {
+    Queue::fake();
+    $server = Server::factory()->create(['status' => ServerStatus::Error, 'meta' => ['provider_ssh_key_id' => 'key-1', 'deletion_failed' => true]]);
+
+    app(DeleteServerAction::class)->execute($server);
+
+    expect($server->fresh()->meta)->toBe(['provider_ssh_key_id' => 'key-1']);
 });

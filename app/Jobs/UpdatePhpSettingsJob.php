@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Actions\ServerPhp\UpdatePhpSettings;
 use App\Events\ServerPhpUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Service;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class UpdatePhpSettingsJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 2;
 
@@ -61,5 +62,19 @@ class UpdatePhpSettingsJob implements ShouldQueue
         $this->phpService->update([
             'type_data' => array_merge($this->phpService->type_data ?? [], $data),
         ]);
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $this->updateTypeData([
+            'settings_sync_status' => 'failed',
+            'settings_sync_error' => $this->failureReason($exception),
+        ]);
+        broadcast(new ServerPhpUpdated($this->phpService->server));
     }
 }

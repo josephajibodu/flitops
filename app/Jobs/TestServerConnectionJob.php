@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Events\ServerConnectionTested;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Server;
 use App\Services\Ssh\SshService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -10,7 +11,7 @@ use Illuminate\Foundation\Queue\Queueable;
 
 class TestServerConnectionJob implements ShouldQueue
 {
-    use Queueable;
+    use DescribesJobFailure, Queueable;
 
     public int $tries = 1;
 
@@ -38,5 +39,19 @@ class TestServerConnectionJob implements ShouldQueue
                 message: $e->getMessage(),
             ));
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        event(new ServerConnectionTested(
+            server: $this->server,
+            successful: false,
+            message: $this->failureReason($exception),
+        ));
     }
 }

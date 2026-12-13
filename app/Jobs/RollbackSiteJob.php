@@ -57,14 +57,14 @@ class RollbackSiteJob implements ShouldQueue
 
         Log::info("Starting rollback {$this->deployment->id} for site {$site->domain} to release {$this->deployment->releaseFolderName()}");
 
-        $this->deployment->update([
-            'status' => DeploymentStatus::Running,
-            'started_at' => now(),
-        ]);
-
-        $this->broadcastStatus('started');
-
         try {
+            $this->deployment->update([
+                'status' => DeploymentStatus::Running,
+                'started_at' => now(),
+            ]);
+
+            $this->broadcastStatus('started');
+
             $connection = $sshService->connect($site->server);
 
             try {
@@ -103,6 +103,8 @@ class RollbackSiteJob implements ShouldQueue
             $this->markDeploymentFailed($site);
             throw $e;
         } catch (QueryException $e) {
+            // The database's own reason, without the SQL query around it.
+            $this->logOutput('[ERROR] Could not save the rollback: '.($e->getPrevious()?->getMessage() ?? $e->getMessage()), 'error');
             Log::error("Rollback {$this->deployment->id} persistence failed: {$e->getMessage()}");
             $this->markDeploymentFailed($site);
             throw $e;

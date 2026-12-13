@@ -28,6 +28,7 @@ class ServerRuntimeController extends Controller
                 'label' => $server->node_version->label(),
                 'is_end_of_life' => $server->node_version->isEndOfLife(),
                 'status' => $server->node_status->value,
+                'error' => $server->meta['node_install_error'] ?? null,
             ], on: new ServerRuntimeUpdated($server)),
             'availableNodeVersions' => collect(NodeVersion::cases())
                 ->reverse()

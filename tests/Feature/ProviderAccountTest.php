@@ -52,7 +52,7 @@ describe('store', function () {
     it('creates a provider account with valid credentials', function () {
         $mock = Mockery::mock(DigitalOceanProvider::class);
         $mock->shouldReceive('setCredentials')->once();
-        $mock->shouldReceive('validateCredentials')->once()->andReturn(true);
+        $mock->shouldReceive('credentialsError')->once()->andReturn(null);
 
         $managerMock = Mockery::mock(ProviderManager::class);
         $managerMock->shouldReceive('driver')->with('digitalocean')->andReturn($mock);
@@ -80,7 +80,7 @@ describe('store', function () {
     it('creates account with invalid credentials', function () {
         $mock = Mockery::mock(DigitalOceanProvider::class);
         $mock->shouldReceive('setCredentials')->once();
-        $mock->shouldReceive('validateCredentials')->once()->andReturn(false);
+        $mock->shouldReceive('credentialsError')->once()->andReturn('The access key was refused.');
 
         $managerMock = Mockery::mock(ProviderManager::class);
         $managerMock->shouldReceive('driver')->with('digitalocean')->andReturn($mock);
@@ -95,11 +95,12 @@ describe('store', function () {
             ]);
 
         $response->assertRedirect("/{$this->team->slug}/provider-accounts");
-        $response->assertSessionHas('error');
+        $response->assertSessionHas('error', "Provider account saved, but its credentials don't work: The access key was refused.");
 
         $this->assertDatabaseHas('provider_accounts', [
             'team_id' => $this->team->id,
             'is_valid' => false,
+            'validation_error' => 'The access key was refused.',
         ]);
     });
 
@@ -127,7 +128,7 @@ describe('store', function () {
             'access_key_id' => 'AKIAIOSFODNN7EXAMPLE',
             'secret_access_key' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
         ]);
-        $mock->shouldReceive('validateCredentials')->once()->andReturn(true);
+        $mock->shouldReceive('credentialsError')->once()->andReturn(null);
 
         $managerMock = Mockery::mock(ProviderManager::class);
         $managerMock->shouldReceive('driver')->with('aws')->andReturn($mock);

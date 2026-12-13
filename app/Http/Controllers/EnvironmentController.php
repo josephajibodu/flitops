@@ -13,6 +13,7 @@ use App\Models\Team;
 use App\Services\Ssh\SshService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,25 +47,32 @@ class EnvironmentController extends Controller
                 ])
                 ->values()
                 ->all(),
-            'env_content' => Inertia::defer(function () use ($site, $sshService): string {
-                if ($site->env_content !== null) {
-                    return $site->env_content;
-                }
-
-                try {
-                    $connection = $sshService->connect($site->server);
-                    $envPath = $site->sharedPath().'/.env';
-                    $content = $site->isIsolated()
-                        ? $connection->exec($site->commandAsSystemUser('cat '.escapeshellarg($envPath)))
-                        : $connection->download($envPath);
-                    $connection->disconnect();
-
-                    return $content;
-                } catch (\Throwable) {
-                    return '';
-                }
-            }),
+            'env_content' => Inertia::defer(fn (): ?string => $site->env_content ?? $this->readEnvFromServer($site, $sshService)),
         ]);
+    }
+
+    /**
+     * The site's .env as it is on the server, '' when there is none yet, or
+     * null when it couldn't be read. Null keeps the editor from offering an
+     * empty file that would replace the real one on save.
+     */
+    private function readEnvFromServer(Site $site, SshService $sshService): ?string
+    {
+        $envPath = escapeshellarg($site->sharedPath().'/.env');
+
+        try {
+            $connection = $sshService->connect($site->server);
+
+            try {
+                return $connection->exec($site->commandAsSystemUser("if [ -f {$envPath} ]; then cat {$envPath}; fi"));
+            } finally {
+                $connection->disconnect();
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Could not read the .env of site {$site->id}: {$e->getMessage()}");
+
+            return null;
+        }
     }
 
     public function update(Request $request, Team $team, Server $server, Site $site, UpdateSiteEnvironmentAction $action): RedirectResponse

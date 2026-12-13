@@ -45,6 +45,8 @@ export interface Site {
         | 'red'
         | 'orange';
     error_message: string | null;
+    /** Why the last copy of the .env to the server failed, if it did. */
+    env_sync_error?: string | null;
     creation_failed: boolean;
     uptime_status: 'up' | 'down' | null;
     uptime_status_label: string | null;

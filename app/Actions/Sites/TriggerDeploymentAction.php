@@ -4,6 +4,8 @@ namespace App\Actions\Sites;
 
 use App\Enums\DeploymentStatus;
 use App\Enums\SiteStatus;
+use App\Events\DeploymentStatusChanged;
+use App\Exceptions\DeploymentBlockedException;
 use App\Jobs\DeploySiteJob;
 use App\Models\Deployment;
 use App\Models\Site;
@@ -20,12 +22,12 @@ class TriggerDeploymentAction
      *
      * @param  array{hash: string, message: string, author: ?string}|null  $commit
      *
-     * @throws \RuntimeException when a deployment is already in progress.
+     * @throws DeploymentBlockedException when a deployment is already in progress.
      */
     public function execute(Site $site, string $triggeredBy = 'manual', ?User $user = null, ?array $commit = null): Deployment
     {
         if ($site->status === SiteStatus::Isolating) {
-            throw new \RuntimeException('This site is being moved to its own user. Deploy again once that finishes.');
+            throw new DeploymentBlockedException('This site is being moved to its own user. Deploy again once that finishes.');
         }
 
         $inProgress = $site->deployments()
@@ -33,7 +35,7 @@ class TriggerDeploymentAction
             ->exists();
 
         if ($inProgress) {
-            throw new \RuntimeException(self::IN_PROGRESS_MESSAGE);
+            throw new DeploymentBlockedException(self::IN_PROGRESS_MESSAGE);
         }
 
         try {
@@ -47,17 +49,89 @@ class TriggerDeploymentAction
             // A concurrent request won the race between the check above and this
             // INSERT; the deployments_active_unique index rejected the duplicate.
             if ($this->isUniqueViolation($e)) {
-                throw new \RuntimeException(self::IN_PROGRESS_MESSAGE);
+                throw new DeploymentBlockedException(self::IN_PROGRESS_MESSAGE);
             }
 
             throw $e;
         }
 
-        $site->update(['deployment_started_at' => now()]);
+        // This deployment builds the branch's latest commit, so a push that
+        // was waiting for a turn is included.
+        $site->update(['deployment_started_at' => now(), 'push_waiting_at' => null]);
 
-        DeploySiteJob::dispatch($deployment)->onQueue('deploy');
+        // A deployment that never reaches the queue would stay pending and
+        // block every later deploy with "already in progress".
+        try {
+            DeploySiteJob::dispatch($deployment)->onQueue('deploy');
+        } catch (\Throwable $e) {
+            if ($deployment->fresh()?->status === DeploymentStatus::Pending) {
+                $deployment->delete();
+            }
+
+            throw $e;
+        }
 
         return $deployment;
+    }
+
+    /**
+     * Remember a push that came in while a deployment was running, so it
+     * deploys once that one ends. Several pushes in that time lead to one
+     * deploy, of the newest commit. Returns false when nothing is running,
+     * meaning the push was blocked for another reason.
+     */
+    public function deployAfterCurrent(Site $site): bool
+    {
+        $running = $this->activeDeployment($site);
+
+        if ($running === null) {
+            return false;
+        }
+
+        $site->update(['push_waiting_at' => now()]);
+        broadcast(new DeploymentStatusChanged($running, 'push_waiting'));
+
+        // The running deployment may have ended between the check and the
+        // update, too early to see the push waiting, so check once more.
+        if ($this->activeDeployment($site) === null) {
+            try {
+                $this->startWaitingPush($site);
+            } catch (DeploymentBlockedException) {
+                // Another deployment just started, and it builds the latest commit.
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Start the deploy for a push that came in during the last deployment,
+     * if there was one and deploy-on-push is still on. Only one caller can
+     * take the waiting push, so it deploys once.
+     *
+     * @throws DeploymentBlockedException
+     */
+    public function startWaitingPush(Site $site): ?Deployment
+    {
+        $taken = Site::query()
+            ->whereKey($site->id)
+            ->whereNotNull('push_waiting_at')
+            ->update(['push_waiting_at' => null]) === 1;
+
+        $site->refresh();
+
+        if (! $taken || ! $site->auto_deploy) {
+            return null;
+        }
+
+        return $this->execute($site, 'webhook');
+    }
+
+    private function activeDeployment(Site $site): ?Deployment
+    {
+        return $site->deployments()
+            ->whereIn('status', [DeploymentStatus::Pending, DeploymentStatus::Running])
+            ->first();
     }
 
     /**

@@ -212,7 +212,7 @@ it('leaves a finished restore alone when the restore job fails', function () {
 
 it('fails a backup with a plain message when the storage key no longer works, before touching the server', function () {
     $driver = Mockery::mock(CloudflareR2Driver::class);
-    $driver->shouldReceive('validateCredentials')->once()->andReturn(false);
+    $driver->shouldReceive('credentialsError')->once()->andReturn('The access key was refused.');
     $storageManager = Mockery::mock(StorageProviderManager::class);
     $storageManager->shouldReceive('forAccount')->andReturn($driver);
     app()->instance(StorageProviderManager::class, $storageManager);
@@ -224,9 +224,11 @@ it('fails a backup with a plain message when the storage key no longer works, be
     $this->storageProvider->update(['is_valid' => true]);
 
     expect(fn () => app()->call([new RunBackupJob($this->backup), 'handle']))
-        ->toThrow(BackupFailedException::class, "Cloudflare R2 didn't accept the access key on the \"Primary R2\" storage provider. The key has most likely expired or been revoked");
+        ->toThrow(BackupFailedException::class, 'The "Primary R2" storage provider (Cloudflare R2) can\'t be used right now. The access key was refused. Update it under Storage providers');
 
-    expect($this->storageProvider->fresh()->is_valid)->toBeFalse();
+    expect($this->storageProvider->fresh())
+        ->is_valid->toBeFalse()
+        ->validation_error->toBe('The access key was refused.');
 });
 
 it('records the storage key check message on the backup and in the email', function () {
@@ -241,7 +243,7 @@ it('records the storage key check message on the backup and in the email', funct
 
 it('runs the backup when the storage key works', function () {
     $driver = Mockery::mock(CloudflareR2Driver::class);
-    $driver->shouldReceive('validateCredentials')->once()->andReturn(true);
+    $driver->shouldReceive('credentialsError')->once()->andReturn(null);
     $storageManager = Mockery::mock(StorageProviderManager::class);
     $storageManager->shouldReceive('forAccount')->andReturn($driver);
     app()->instance(StorageProviderManager::class, $storageManager);
@@ -259,7 +261,7 @@ it('runs the backup when the storage key works', function () {
 
 it('checks the storage key before a restore', function () {
     $driver = Mockery::mock(CloudflareR2Driver::class);
-    $driver->shouldReceive('validateCredentials')->once()->andReturn(false);
+    $driver->shouldReceive('credentialsError')->once()->andReturn('The access key was refused.');
     $storageManager = Mockery::mock(StorageProviderManager::class);
     $storageManager->shouldReceive('forAccount')->andReturn($driver);
     app()->instance(StorageProviderManager::class, $storageManager);

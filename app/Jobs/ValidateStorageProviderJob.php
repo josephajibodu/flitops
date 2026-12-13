@@ -29,11 +29,6 @@ class ValidateStorageProviderJob implements ShouldQueue
     {
         $driver = $storageProviderManager->forAccount($this->storageProvider);
 
-        $isValid = $driver->validateCredentials();
-
-        $this->storageProvider->update([
-            'is_valid' => $isValid,
-            'validated_at' => $isValid ? now() : $this->storageProvider->validated_at,
-        ]);
+        $this->storageProvider->recordCredentialsCheck($driver->credentialsError());
     }
 }

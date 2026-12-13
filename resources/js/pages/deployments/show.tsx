@@ -64,21 +64,12 @@ export default function DeploymentsShow({ deployment: deploymentProp, server: se
 
     const handleRollback = () => {
         rollbackForm.post(teamPath(`/servers/${serverId}/sites/${site.id}/deployments/${deployment.id}/rollback`), {
-            onError: (errors) => {
-                const message = (errors as Record<string, string>).rollback;
-                toast.error(message ?? 'Could not roll back to this deployment.');
-            },
             onFinish: () => setRollbackDialogOpen(false),
         });
     };
 
     const handleRedeploy = () => {
-        redeployForm.post(teamPath(`/servers/${serverId}/sites/${site.id}/deployments`), {
-            onError: (errors) => {
-                const message = (errors as Record<string, string>).deploy;
-                toast.error(message ?? 'Could not start a new deployment.');
-            },
-        });
+        redeployForm.post(teamPath(`/servers/${serverId}/sites/${site.id}/deployments`));
     };
 
     useEffect(() => {

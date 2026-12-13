@@ -6,6 +6,7 @@ use App\Actions\ServerRuntime\InstallNodeVersion;
 use App\Enums\NodeVersion;
 use App\Enums\ServiceStatus;
 use App\Events\ServerRuntimeUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Server;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 
 class InstallNodeVersionJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 2;
 
@@ -38,6 +39,7 @@ class InstallNodeVersionJob implements ShouldQueue
             $this->server->update([
                 'node_version' => $this->version,
                 'node_status' => ServiceStatus::Active,
+                'meta' => [...($this->server->meta ?? []), 'node_install_error' => null],
             ]);
         } catch (\Throwable $e) {
             Log::error('InstallNodeVersionJob failed', [
@@ -45,10 +47,27 @@ class InstallNodeVersionJob implements ShouldQueue
                 'version' => $this->version->value,
                 'message' => $e->getMessage(),
             ]);
-            $this->server->update(['node_status' => ServiceStatus::Failed]);
+            $this->server->update([
+                'node_status' => ServiceStatus::Failed,
+                'meta' => [...($this->server->meta ?? []), 'node_install_error' => $this->server->redactSecrets($e->getMessage())],
+            ]);
             throw $e;
         } finally {
             broadcast(new ServerRuntimeUpdated($this->server));
         }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $this->server->update([
+            'node_status' => ServiceStatus::Failed,
+            'meta' => [...($this->server->meta ?? []), 'node_install_error' => $this->server->redactSecrets($this->failureReason($exception))],
+        ]);
+        broadcast(new ServerRuntimeUpdated($this->server));
     }
 }

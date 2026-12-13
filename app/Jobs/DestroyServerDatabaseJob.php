@@ -7,6 +7,7 @@ use App\Events\ServerDatabasesUpdated;
 use App\Models\DatabaseUser;
 use App\Models\ServerDatabase;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -50,7 +51,7 @@ class DestroyServerDatabaseJob implements ShouldQueue
      * Drop the deleted database's name from every user's database list so it
      * stops showing up as still-granted access once the database is gone.
      *
-     * @param  \Illuminate\Database\Eloquent\Collection<int, DatabaseUser>  $databaseUsers
+     * @param  Collection<int, DatabaseUser>  $databaseUsers
      */
     private function pruneFromDatabaseUsers($databaseUsers, string $databaseName): void
     {
@@ -63,5 +64,19 @@ class DestroyServerDatabaseJob implements ShouldQueue
                 'databases' => array_values(array_diff($databaseUser->databases, [$databaseName])),
             ]);
         }
+    }
+
+    /**
+     * Once the last try fails, or the job times out, show it as failed
+     * instead of "Deleting" for good, so the user can delete it again.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        if (! $this->serverDatabase->exists) {
+            return;
+        }
+
+        $this->serverDatabase->recordFailure($exception);
+        event(new ServerDatabasesUpdated($this->serverDatabase->server));
     }
 }

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\ServerActionStatus;
 use App\Enums\ServiceType;
 use App\Events\ServerActionsUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\Server;
 use App\Models\ServerAction;
 use App\Services\Ssh\SshService;
@@ -18,7 +19,7 @@ use Throwable;
 
 class RestartServiceJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
 
@@ -98,5 +99,15 @@ class RestartServiceJob implements ShouldQueue
         $this->action->update($data);
 
         broadcast(new ServerActionsUpdated($this->server));
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(Throwable $exception): void
+    {
+        $this->updateActionStatus(ServerActionStatus::Failed, null, $this->failureReason($exception));
     }
 }

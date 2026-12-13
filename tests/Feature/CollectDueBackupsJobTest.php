@@ -2,7 +2,9 @@
 
 use App\Actions\Backups\RunDatabaseBackup;
 use App\Actions\Backups\RunSqliteBackup;
+use App\Enums\BackupStatus;
 use App\Enums\Plan;
+use App\Enums\ServerStatus;
 use App\Jobs\CollectDueBackupsJob;
 use App\Models\BackupSchedule;
 use App\Models\Server;
@@ -11,7 +13,9 @@ use App\Models\Site;
 use App\Models\StorageProvider;
 use App\Models\Team;
 use App\Models\User;
+use App\Notifications\DatabaseBackupFailed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
 
@@ -112,4 +116,25 @@ it('skips due schedules in teams whose owner is on the Hobby plan, keeping them 
     app(CollectDueBackupsJob::class)->handle(app(RunDatabaseBackup::class), app(RunSqliteBackup::class));
 
     expect($schedule->fresh())->not->toBeNull();
+});
+
+it('records a scheduled backup the server was not ready for as failed, and emails the owner', function () {
+    Notification::fake();
+    $server = Server::factory()->create(['status' => ServerStatus::Error]);
+    $database = ServerDatabase::factory()->create(['server_id' => $server->id]);
+    BackupSchedule::factory()->due()->create([
+        'server_database_id' => $database->id,
+        'storage_provider_id' => StorageProvider::factory()->create()->id,
+    ]);
+    $actionMock = Mockery::mock(RunDatabaseBackup::class);
+    $actionMock->shouldNotReceive('trigger');
+
+    app(CollectDueBackupsJob::class)->handle($actionMock, app(RunSqliteBackup::class));
+
+    $backup = $database->backups()->sole();
+    expect($backup)
+        ->status->toBe(BackupStatus::Failed)
+        ->triggered_by->toBe('scheduled')
+        ->error_message->toBe("The server \"{$server->name}\" wasn't online and reachable when this backup was due, so it didn't run. The next one runs on schedule.");
+    Notification::assertSentTo($server->team->owner, DatabaseBackupFailed::class);
 });

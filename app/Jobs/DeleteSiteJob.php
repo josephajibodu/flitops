@@ -5,7 +5,9 @@ namespace App\Jobs;
 use App\Actions\Sites\CleanupSiteExternalResourcesAction;
 use App\Actions\Sites\RemoveSiteFromServerAction;
 use App\Data\SiteServerFootprint;
+use App\Enums\SiteStatus;
 use App\Events\ServerSitesUpdated;
+use App\Jobs\Concerns\DescribesJobFailure;
 use App\Models\CronJob;
 use App\Models\Server;
 use App\Models\Site;
@@ -20,7 +22,7 @@ use Illuminate\Support\Facades\Log;
 
 class DeleteSiteJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use DescribesJobFailure, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 3;
 
@@ -118,6 +120,26 @@ class DeleteSiteJob implements ShouldQueue
                 'exception' => $e,
             ]);
         } finally {
+            event(new ServerSitesUpdated($server));
+        }
+    }
+
+    /**
+     * After the last try, including one the queue stopped for taking too
+     * long, which never reaches the catch above. Without this it would stay
+     * busy for good.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        $site = Site::find($this->siteId);
+
+        if ($site === null) {
+            return;
+        }
+
+        $site->update(['status' => SiteStatus::Failed]);
+
+        if ($server = Server::find($this->serverId)) {
             event(new ServerSitesUpdated($server));
         }
     }

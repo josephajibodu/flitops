@@ -28,8 +28,10 @@ class SiteDomain extends Model
         'status',
         'cloudflare_dns_record_id',
         'verified_at',
+        'verification_error',
         'ssl_enabled_at',
         'ssl_expires_at',
+        'ssl_error',
         'ssl_expiry_alert_threshold',
     ];
 

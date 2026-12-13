@@ -29,6 +29,8 @@ export interface Server {
     status_label: string;
     status_color: 'gray' | 'blue' | 'yellow' | 'green' | 'red' | 'orange';
     error_message: string | null;
+    /** The error is from a delete that failed, not from provisioning. */
+    deletion_failed?: boolean;
     provisioning_step: ProvisioningStep | null;
     provisioning_steps: ProvisioningStep[];
     type: ServerTypeValue | null;
@@ -121,6 +123,8 @@ export interface ServerDatabase {
     collation: string | null;
     charset: string | null;
     status: string;
+    /** Why the last change failed, when status is failed. */
+    error_message?: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -133,6 +137,8 @@ export interface DatabaseUser {
     permission: string | null;
     host: string | null;
     status: string;
+    /** Why the last change failed, when status is failed. */
+    error_message?: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -164,6 +170,8 @@ export interface Worker {
     command: string;
     user: string;
     status: string;
+    /** Why the last change failed, when status is failed. */
+    error_message?: string | null;
     name: string;
     numprocs: number;
     auto_start: boolean;
@@ -190,6 +198,8 @@ export interface CronJob {
     frequency: string;
     hidden: boolean;
     status: string;
+    /** Why the last change failed, when status is failed. */
+    error_message?: string | null;
     site?: CronJobSite | null;
     created_at: string;
     updated_at: string;

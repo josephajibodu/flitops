@@ -25,6 +25,7 @@ class WorkerResource extends JsonResource
             'command' => $this->command,
             'user' => $this->user,
             'status' => $this->status,
+            'error_message' => $this->error_message,
             'name' => $this->name,
             'numprocs' => $this->numprocs,
             'auto_start' => $this->auto_start,
