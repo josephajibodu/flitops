@@ -51,5 +51,11 @@ router.on('flash', (event) => {
     }
 });
 
+// A visit that never got an answer, such as when the connection drops.
+// Without this the button just stops spinning and nothing is shown.
+router.on('networkError', () => {
+    toast.error("Couldn't reach FlitOps. Check your connection and try again.");
+});
+
 // This will set light / dark mode on load...
 initializeTheme();

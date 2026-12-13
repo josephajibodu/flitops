@@ -71,7 +71,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
     const site = siteProp.data;
     const serverId = server?.id ?? site.server?.id;
     const domainList = domains?.data ?? [];
-    const { flash, currentTeam } = usePage<SharedData>().props;
+    const { currentTeam } = usePage<SharedData>().props;
     const teamPath = useTeamPath();
     const canManageDomains = usePermission()('manage_sites');
 
@@ -168,15 +168,6 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                     <h1 className="text-2xl font-semibold tracking-tight">Domains</h1>
                     <p className="text-muted-foreground mt-1 text-sm">Manage your site&apos;s hostnames and DNS instructions.</p>
                 </div>
-
-                {flash?.success && (
-                    <div className="bg-muted text-foreground rounded-lg border px-4 py-3 text-sm">{flash.success}</div>
-                )}
-                {flash?.error && (
-                    <div className="border-destructive/50 bg-destructive/10 text-destructive rounded-lg border px-4 py-3 text-sm">
-                        {flash.error}
-                    </div>
-                )}
 
                 <div className="flex flex-col gap-6">
                     {canManageDomains && (
