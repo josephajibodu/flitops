@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DatabaseStatus;
+use App\Models\Concerns\RecordsFailureReason;
 use Database\Factories\ServerDatabaseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class ServerDatabase extends Model
 {
     /** @use HasFactory<ServerDatabaseFactory> */
-    use HasFactory;
+    use HasFactory, RecordsFailureReason;
 
     protected $table = 'server_databases';
 
@@ -23,6 +24,7 @@ class ServerDatabase extends Model
         'collation',
         'charset',
         'status',
+        'error_message',
     ];
 
     /**

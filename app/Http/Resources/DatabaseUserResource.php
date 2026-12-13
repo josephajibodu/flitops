@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\DatabaseUser;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\DatabaseUser
+ * @mixin DatabaseUser
  */
 class DatabaseUserResource extends JsonResource
 {
@@ -25,6 +26,7 @@ class DatabaseUserResource extends JsonResource
             'permission' => $this->permission,
             'host' => $this->host,
             'status' => $this->status,
+            'error_message' => $this->error_message,
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];

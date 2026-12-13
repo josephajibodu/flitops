@@ -3,7 +3,6 @@
 namespace App\Jobs;
 
 use App\Actions\Worker\DestroyWorker;
-use App\Enums\WorkerStatus;
 use App\Events\ServerProcessesUpdated;
 use App\Models\Worker;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -55,7 +54,7 @@ class DestroyWorkerJob implements ShouldQueue
             return;
         }
 
-        $this->worker->update(['status' => WorkerStatus::Failed]);
+        $this->worker->recordFailure($exception);
         event(new ServerProcessesUpdated($this->worker->server_id));
     }
 }

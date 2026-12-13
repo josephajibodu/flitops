@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\CronJob;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\CronJob
+ * @mixin CronJob
  */
 class CronJobResource extends JsonResource
 {
@@ -26,6 +27,7 @@ class CronJobResource extends JsonResource
             'frequency' => $this->frequency,
             'hidden' => $this->hidden,
             'status' => $this->status,
+            'error_message' => $this->error_message,
             'site' => $this->whenLoaded('site', fn () => [
                 'id' => $this->site->id,
                 'domain' => $this->site->domain,

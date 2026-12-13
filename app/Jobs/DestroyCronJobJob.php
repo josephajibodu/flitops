@@ -3,7 +3,6 @@
 namespace App\Jobs;
 
 use App\Actions\CronJob\DestroyCronJob;
-use App\Enums\CronJobStatus;
 use App\Events\ServerProcessesUpdated;
 use App\Models\CronJob;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -55,7 +54,7 @@ class DestroyCronJobJob implements ShouldQueue
             return;
         }
 
-        $this->cronJob->update(['status' => CronJobStatus::Failed]);
+        $this->cronJob->recordFailure($exception);
         event(new ServerProcessesUpdated($this->cronJob->server_id));
     }
 }

@@ -24,7 +24,8 @@ it('shows a delete that gave up as failed, not deleting for good', function (Clo
 
     $job->failed(new RuntimeException('Connection timed out'));
 
-    expect($model->fresh()->status)->toBe($failed);
+    expect($model->fresh()->status)->toBe($failed)
+        ->and($model->fresh()->error_message)->toBe('Connection timed out');
     Event::assertDispatched($event);
 })->with([
     'worker' => [function () {

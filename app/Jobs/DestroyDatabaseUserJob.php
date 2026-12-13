@@ -3,7 +3,6 @@
 namespace App\Jobs;
 
 use App\Actions\Database\DestroyDatabaseUser;
-use App\Enums\DatabaseStatus;
 use App\Events\ServerDatabasesUpdated;
 use App\Models\DatabaseUser;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -54,7 +53,7 @@ class DestroyDatabaseUserJob implements ShouldQueue
             return;
         }
 
-        $this->databaseUser->update(['status' => DatabaseStatus::Failed]);
+        $this->databaseUser->recordFailure($exception);
         event(new ServerDatabasesUpdated($this->databaseUser->server));
     }
 }

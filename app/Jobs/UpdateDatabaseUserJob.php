@@ -53,7 +53,7 @@ class UpdateDatabaseUserJob implements ShouldQueue
             return;
         }
 
-        $this->databaseUser->update(['status' => DatabaseStatus::Failed]);
+        $this->databaseUser->recordFailure($exception);
         event(new ServerDatabasesUpdated($this->databaseUser->server));
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\WorkerStatus;
+use App\Models\Concerns\RecordsFailureReason;
 use App\Rules\AllowedProcessUser;
 use App\Rules\NoControlCharacters;
 use Database\Factories\WorkerFactory;
@@ -15,7 +16,7 @@ use RuntimeException;
 class Worker extends Model
 {
     /** @use HasFactory<WorkerFactory> */
-    use HasFactory;
+    use HasFactory, RecordsFailureReason;
 
     protected $fillable = [
         'server_id',
@@ -29,6 +30,7 @@ class Worker extends Model
         'restart_on_deploy',
         'serves_site',
         'status',
+        'error_message',
         'name',
     ];
 

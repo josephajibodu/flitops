@@ -36,7 +36,7 @@ class CreateServerDatabaseJob implements ShouldQueue
                 'server_database_id' => $this->serverDatabase->id,
                 'message' => $e->getMessage(),
             ]);
-            $this->serverDatabase->update(['status' => DatabaseStatus::Failed]);
+            $this->serverDatabase->recordFailure($e);
             throw $e;
         } finally {
             event(new ServerDatabasesUpdated($this->serverDatabase->server));

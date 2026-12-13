@@ -15,6 +15,7 @@ import { CopyButton } from '@/components/copy-button';
 import { ConnectionInfoDialog } from '@/components/databases/connection-info-dialog';
 import { NewDatabaseFields } from '@/components/databases/new-database-fields';
 import { EmptyState } from '@/components/empty-state';
+import { FailureReason } from '@/components/failure-reason';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CardDescription, CardTitle } from '@/components/ui/card';
@@ -394,6 +395,13 @@ export default function ServerDatabasesIndex({
                                                                 : undefined
                                                         }
                                                     />
+                                                    {db.status === 'failed' && (
+                                                        <FailureReason
+                                                            message={
+                                                                db.error_message
+                                                            }
+                                                        />
+                                                    )}
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="flex items-center justify-end gap-2">
@@ -567,6 +575,14 @@ export default function ServerDatabasesIndex({
                                                                 : undefined
                                                         }
                                                     />
+                                                    {user.status ===
+                                                        'failed' && (
+                                                        <FailureReason
+                                                            message={
+                                                                user.error_message
+                                                            }
+                                                        />
+                                                    )}
                                                 </TableCell>
                                                 <TableCell>
                                                     <DropdownMenu>

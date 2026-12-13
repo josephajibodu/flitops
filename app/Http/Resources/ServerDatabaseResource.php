@@ -26,6 +26,7 @@ class ServerDatabaseResource extends JsonResource
             'collation' => $this->collation,
             'charset' => $this->charset,
             'status' => $this->status,
+            'error_message' => $this->error_message,
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),
         ];

@@ -36,7 +36,7 @@ class CreateDatabaseUserJob implements ShouldQueue
                 'database_user_id' => $this->databaseUser->id,
                 'message' => $e->getMessage(),
             ]);
-            $this->databaseUser->update(['status' => DatabaseStatus::Failed]);
+            $this->databaseUser->recordFailure($e);
             throw $e;
         } finally {
             event(new ServerDatabasesUpdated($this->databaseUser->server));

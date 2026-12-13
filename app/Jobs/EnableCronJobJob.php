@@ -36,7 +36,7 @@ class EnableCronJobJob implements ShouldQueue
                 'cron_job_id' => $this->cronJob->id,
                 'message' => $e->getMessage(),
             ]);
-            $this->cronJob->update(['status' => CronJobStatus::Failed]);
+            $this->cronJob->recordFailure($e);
             throw $e;
         } finally {
             event(new ServerProcessesUpdated($this->cronJob->server_id));

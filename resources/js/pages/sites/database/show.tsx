@@ -9,6 +9,7 @@ import { RestoreBackupDialog } from '@/components/backups/restore-backup-dialog'
 import { CopyButton } from '@/components/copy-button';
 import { ConnectionInfoDialog } from '@/components/databases/connection-info-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { FailureReason } from '@/components/failure-reason';
 import PlanLockedButton from '@/components/plan-locked-button';
 import { Button } from '@/components/ui/button';
 import { type PaginationMeta } from '@/components/ui/pagination';
@@ -171,6 +172,11 @@ export default function SiteDatabaseShow({
                                     {database.name}
                                 </span>
                                 <AutoStatusBadge status={database.status} />
+                                {database.status === 'failed' && (
+                                    <FailureReason
+                                        message={database.error_message}
+                                    />
+                                )}
                             </div>
                             {database.status === 'ready' && (
                                 <Button
