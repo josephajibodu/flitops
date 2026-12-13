@@ -24,6 +24,8 @@ class SetDefaultPhpVersion
             throw new RuntimeException("PHP {$version} service not found on this server.");
         }
 
+        $previousDefaultVersion = $server->php_version;
+
         $server->installedServices()
             ->where('type', ServiceType::Php)
             ->update(['is_default' => false]);
@@ -31,7 +33,7 @@ class SetDefaultPhpVersion
 
         $server->update(['php_version' => $version]);
 
-        SetDefaultPhpVersionJob::dispatch($phpService);
+        SetDefaultPhpVersionJob::dispatch($phpService, $previousDefaultVersion);
 
         if ($upgradeSites) {
             $server->sites()

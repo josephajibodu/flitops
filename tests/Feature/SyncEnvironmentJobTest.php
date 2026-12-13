@@ -1,12 +1,17 @@
 <?php
 
+use App\Enums\CredentialType;
 use App\Enums\ProjectType;
 use App\Jobs\SyncEnvironmentJob;
 use App\Models\Server;
 use App\Models\Site;
+use App\Models\Team;
+use App\Models\User;
+use App\Notifications\SiteEnvironmentSyncFailed;
 use App\Services\Ssh\SshConnection;
 use App\Services\Ssh\SshService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
 
@@ -76,4 +81,20 @@ it('does not run artisan restarts for a non-laravel site', function () {
     expect(implode("\n", $commands))->not->toContain('queue:restart')
         ->not->toContain('horizon:terminate')
         ->not->toContain('reverb:restart');
+});
+
+it('emails the server owner the reason, without server passwords, when a sync fails for good', function () {
+    Notification::fake();
+    $owner = User::factory()->create();
+    $server = Server::factory()->forTeam(Team::factory()->forUser($owner)->create())->create();
+    $server->credentials()->create(['type' => CredentialType::SudoPassword, 'value' => 'super-secret-sudo']);
+    $site = Site::factory()->forServer($server)->create(['domain' => 'example.com']);
+
+    (new SyncEnvironmentJob($site))->failed(new RuntimeException('SSH command failed: echo super-secret-sudo | sudo -S chmod 600 .env'));
+
+    Notification::assertSentTo($owner, SiteEnvironmentSyncFailed::class, function (SiteEnvironmentSyncFailed $notification) use ($owner, $site) {
+        return $notification->site->is($site)
+            && $notification->errorMessage === 'SSH command failed: echo [redacted] | sudo -S chmod 600 .env'
+            && $notification->toMail($owner)->subject === 'Environment not applied: example.com';
+    });
 });

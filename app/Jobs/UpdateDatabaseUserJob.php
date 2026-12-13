@@ -41,4 +41,19 @@ class UpdateDatabaseUserJob implements ShouldQueue
             event(new ServerDatabasesUpdated($this->databaseUser->server));
         }
     }
+
+    /**
+     * The new password, databases and permission were already saved, so an
+     * update that fails for good (an error or a timeout) is marked failed
+     * rather than left looking applied.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        if (! $this->databaseUser->exists) {
+            return;
+        }
+
+        $this->databaseUser->update(['status' => DatabaseStatus::Failed]);
+        event(new ServerDatabasesUpdated($this->databaseUser->server));
+    }
 }
