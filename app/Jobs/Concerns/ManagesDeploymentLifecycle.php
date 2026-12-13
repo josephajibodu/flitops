@@ -2,12 +2,14 @@
 
 namespace App\Jobs\Concerns;
 
+use App\Actions\Sites\TriggerDeploymentAction;
 use App\Enums\DeploymentStatus;
 use App\Enums\SiteStatus;
 use App\Enums\WorkerStatus;
 use App\Events\DeploymentOutput as DeploymentOutputEvent;
 use App\Events\DeploymentStatusChanged;
 use App\Events\ServerProcessesUpdated;
+use App\Exceptions\DeploymentBlockedException;
 use App\Models\Site;
 use App\Models\Worker;
 use App\Services\PhpRuntimeResolver;
@@ -161,6 +163,7 @@ trait ManagesDeploymentLifecycle
 
         $this->logOutput('Deployment completed successfully!', 'success');
         $this->broadcastStatus('finished');
+        $this->startWaitingPush($site);
     }
 
     /**
@@ -178,6 +181,31 @@ trait ManagesDeploymentLifecycle
 
         $site->update(['status' => SiteStatus::Failed]);
         $this->broadcastStatus('failed');
+        $this->startWaitingPush($site);
+    }
+
+    /**
+     * Deploy a push that came in while this deployment ran. This one has
+     * ended either way, so it no longer blocks it. A deploy that can't start
+     * is noted in this deployment's log, since nothing else would show it.
+     */
+    private function startWaitingPush(Site $site): void
+    {
+        try {
+            app(TriggerDeploymentAction::class)->startWaitingPush($site);
+        } catch (\Throwable $e) {
+            Log::warning("Could not deploy the push that waited on deployment {$this->deployment->id}: {$e->getMessage()}");
+
+            $reason = $e instanceof DeploymentBlockedException
+                ? $e->getMessage()
+                : 'Something went wrong. Deploy again to include it.';
+
+            try {
+                $this->logOutput("[WARNING] A push came in during this deployment, but it could not be deployed afterwards. {$reason}", 'error');
+            } catch (\Throwable) {
+                // Already in the application log above.
+            }
+        }
     }
 
     /**

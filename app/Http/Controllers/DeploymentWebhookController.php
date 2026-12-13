@@ -47,6 +47,10 @@ class DeploymentWebhookController extends Controller
         try {
             $this->triggerDeployment->execute($site, 'webhook', commit: $handler->parseCommit($request));
         } catch (DeploymentBlockedException $e) {
+            if ($this->triggerDeployment->deployAfterCurrent($site)) {
+                return response()->json(['message' => 'A deployment is in progress. This push will deploy once it finishes.']);
+            }
+
             return response()->json(['message' => $e->getMessage()]);
         }
 

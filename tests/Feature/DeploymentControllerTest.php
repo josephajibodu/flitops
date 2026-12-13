@@ -69,6 +69,7 @@ it('refreshes the deployments list when one of this site deployments changes sta
 
     expect(liveProps($response))->toBe([
         'deployments' => ["private:site.{$this->site->id} deployment.status.changed"],
+        'pushWaiting' => ["private:site.{$this->site->id} deployment.status.changed"],
     ]);
 });
 
@@ -110,4 +111,20 @@ it('removes the deployment when it cannot be queued, so later deploys are not bl
         ->toThrow(RuntimeException::class, 'Redis is down');
 
     expect($this->site->deployments()->count())->toBe(0);
+});
+
+it('clears a waiting push when a new deployment starts, since it builds the latest commit', function () {
+    $this->site->update(['push_waiting_at' => now()]);
+
+    app(TriggerDeploymentAction::class)->execute($this->site);
+
+    expect($this->site->fresh()->push_waiting_at)->toBeNull();
+});
+
+it('tells the deployments page when a push is waiting for the running deployment', function () {
+    $this->site->update(['push_waiting_at' => now()]);
+
+    $this->actingAs($this->user)
+        ->get(route('servers.sites.deployments.index', [$this->team, $this->server, $this->site]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('pushWaiting', true));
 });

@@ -18,10 +18,12 @@ use App\Models\SourceControlAccount;
 use App\Models\Worker;
 use App\Services\Ssh\SshConnection;
 use App\Services\Ssh\SshService;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -626,4 +628,47 @@ it('shows the database error in the deployment log when the deployment cannot be
     expect($deployment->refresh()->status)->toBe(DeploymentStatus::Failed)
         ->and($deployment->logs()->where('type', 'error')->pluck('message')->all())
         ->toBe(['[ERROR] Could not save the deployment: value too long for type character varying(255)']);
+});
+
+it('deploys a push that came in while it ran, once it ends', function (int $exitCode) {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    Queue::fake();
+    $this->site->update(['auto_deploy' => true, 'push_waiting_at' => now()]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
+
+    rescue(fn () => (new DeploySiteJob($deployment))->handle(deploySshServiceMock(deployConnectionMock(exitCode: $exitCode))), report: false);
+
+    $followUp = $this->site->deployments()->latest('id')->first();
+
+    expect($followUp->id)->not->toBe($deployment->id)
+        ->and($followUp->triggered_by)->toBe('webhook')
+        ->and($followUp->status)->toBe(DeploymentStatus::Pending)
+        ->and($this->site->fresh()->push_waiting_at)->toBeNull();
+    Queue::assertPushed(DeploySiteJob::class, fn (DeploySiteJob $job) => $job->deployment->is($followUp));
+})->with(['after a successful deploy' => 0, 'after a failed deploy' => 1]);
+
+it('drops a waiting push when deploy on push was switched off meanwhile', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    Queue::fake();
+    $this->site->update(['auto_deploy' => false, 'push_waiting_at' => now()]);
+    $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
+
+    (new DeploySiteJob($deployment))->handle(deploySshServiceMock(deployConnectionMock()));
+
+    expect($this->site->deployments()->count())->toBe(1)
+        ->and($this->site->fresh()->push_waiting_at)->toBeNull();
+    Queue::assertNothingPushed();
+});
+
+it('says in its log when a waiting push could not be deployed', function () {
+    Event::fake([DeploymentOutput::class, DeploymentStatusChanged::class]);
+    $this->site->update(['auto_deploy' => true, 'push_waiting_at' => now()]);
+    $deployment = Deployment::factory()->running()->forSite($this->site)->create();
+    $this->mock(Dispatcher::class)->shouldReceive('dispatch')->andThrow(new RuntimeException('Redis is down'));
+
+    (new DeploySiteJob($deployment))->failed(new RuntimeException('worker timed out'));
+
+    expect($deployment->logs()->where('type', 'error')->pluck('message')->all())->toBe([
+        '[WARNING] A push came in during this deployment, but it could not be deployed afterwards. Something went wrong. Deploy again to include it.',
+    ]);
 });

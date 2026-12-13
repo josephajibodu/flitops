@@ -46,6 +46,11 @@ class DeploymentController extends Controller
                 on: DeploymentStatusChanged::class,
                 channel: new PrivateChannel("site.{$site->id}"),
             ),
+            'pushWaiting' => Inertia::live(
+                fn (): bool => $site->fresh()?->push_waiting_at !== null,
+                on: DeploymentStatusChanged::class,
+                channel: new PrivateChannel("site.{$site->id}"),
+            ),
         ]);
     }
 
