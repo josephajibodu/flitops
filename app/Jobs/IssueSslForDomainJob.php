@@ -109,6 +109,7 @@ class IssueSslForDomainJob implements ShouldQueue
 
             $this->siteDomain->update([
                 'ssl_enabled_at' => now(),
+                'ssl_error' => null,
                 ...($expiresAt !== null ? ['ssl_expires_at' => $expiresAt] : []),
             ]);
             broadcast(new SiteDomainsUpdated($this->site));
@@ -127,7 +128,7 @@ class IssueSslForDomainJob implements ShouldQueue
      */
     private function switchToHttps(): void
     {
-        $this->siteDomain->update(['ssl_enabled_at' => now()]);
+        $this->siteDomain->update(['ssl_enabled_at' => now(), 'ssl_error' => null]);
 
         try {
             $this->site->server->webServer()->syncSite($this->site);
@@ -152,10 +153,14 @@ class IssueSslForDomainJob implements ShouldQueue
     public function failed(\Throwable $exception): void
     {
         $server = $this->site->server;
+        $reason = $server->redactSecrets($exception->getMessage());
 
-        ($server->team?->owner ?? $server->user)?->notify(
-            new SslCertificateRequestFailed($this->siteDomain, $server->redactSecrets($exception->getMessage())),
-        );
+        if ($this->siteDomain->exists) {
+            $this->siteDomain->update(['ssl_error' => $reason]);
+            broadcast(new SiteDomainsUpdated($this->site));
+        }
+
+        ($server->team?->owner ?? $server->user)?->notify(new SslCertificateRequestFailed($this->siteDomain, $reason));
     }
 
     private function deployHookScript(string $lineage, string $certDir): string

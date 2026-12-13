@@ -5,13 +5,14 @@ namespace App\Http\Resources;
 use App\Enums\SiteDomainType;
 use App\Models\Certificate;
 use App\Models\Server;
+use App\Models\SiteDomain;
 use App\Support\SiteDomainDnsInstructions;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\SiteDomain
+ * @mixin SiteDomain
  */
 class SiteDomainResource extends JsonResource
 {
@@ -53,10 +54,12 @@ class SiteDomainResource extends JsonResource
             'status' => $this->status->value,
             'is_verified' => $this->resource->isVerified(),
             'verified_at' => $this->verified_at?->toIso8601String(),
+            'verification_error' => $this->verification_error,
             'has_ssl' => $this->resource->hasSsl(),
             'ssl_enabled_at' => $this->ssl_enabled_at?->toIso8601String(),
             'ssl_expires_at' => $sslExpiresAt?->toIso8601String(),
             'ssl_status' => self::sslStatusFor($sslExpiresAt),
+            'ssl_error' => $this->ssl_error,
             'dns_records' => $dnsRecords,
             'created_at' => $this->created_at->toIso8601String(),
             'updated_at' => $this->updated_at->toIso8601String(),

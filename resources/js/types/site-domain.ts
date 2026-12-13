@@ -18,10 +18,14 @@ export interface SiteDomain {
     status: 'active' | 'deleting';
     is_verified: boolean;
     verified_at: string | null;
+    /** Why the last DNS check failed, if it did. */
+    verification_error: string | null;
     has_ssl: boolean;
     ssl_enabled_at: string | null;
     ssl_expires_at: string | null;
     ssl_status: 'none' | 'valid' | 'expiring_soon' | 'expired';
+    /** Why the last certificate request failed, if it did. */
+    ssl_error: string | null;
     dns_records: SiteDomainDnsRecord[];
     created_at: string;
     updated_at: string;

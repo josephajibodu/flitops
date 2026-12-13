@@ -403,6 +403,16 @@ function DomainRow({
                             {open ? <CaretUpIcon className="size-3" /> : <CaretDownIcon className="size-3" />}
                         </button>
                     )}
+                    {isCustomUnverified && domain.verification_error && (
+                        <p className="text-destructive text-xs break-words">
+                            Couldn&apos;t verify: {domain.verification_error}
+                        </p>
+                    )}
+                    {domain.ssl_error && (
+                        <p className="text-destructive text-xs break-words">
+                            SSL certificate failed: {domain.ssl_error}
+                        </p>
+                    )}
                 </div>
                 {/* On phones the badges take a line of their own under the hostname. */}
                 <div className="flex shrink-0 items-center gap-2 max-sm:order-last max-sm:w-full max-sm:flex-wrap">
