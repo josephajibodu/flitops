@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Sites\TriggerDeploymentAction;
+use App\Exceptions\DeploymentBlockedException;
 use App\Models\Site;
 use App\Services\Webhook\DeploymentWebhookHandlerResolver;
 use Illuminate\Http\JsonResponse;
@@ -45,7 +46,7 @@ class DeploymentWebhookController extends Controller
 
         try {
             $this->triggerDeployment->execute($site, 'webhook', commit: $handler->parseCommit($request));
-        } catch (\RuntimeException $e) {
+        } catch (DeploymentBlockedException $e) {
             return response()->json(['message' => $e->getMessage()]);
         }
 

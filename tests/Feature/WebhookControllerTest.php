@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Sites\TriggerDeploymentAction;
 use App\Enums\DeploymentStatus;
 use App\Enums\RepositoryProvider;
 use App\Jobs\DeploySiteJob;
@@ -8,6 +9,7 @@ use App\Models\Server;
 use App\Models\Site;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -350,3 +352,14 @@ it('records the pushed commit on the deployment as soon as the webhook arrives',
         ]]]]],
     ]],
 ]);
+
+it('answers a push with an error, not a skipped message, when the deployment cannot be saved', function () {
+    $site = makeSite();
+    $this->mock(TriggerDeploymentAction::class)->shouldReceive('execute')->andThrow(new QueryException(
+        'pgsql', 'insert into "deployments" ...', [], new PDOException('value too long for type character varying(255)'),
+    ));
+
+    $body = json_encode(githubPayload());
+    $this->postJson('/webhook/'.$site->webhook_secret, githubPayload(), githubHeaders($body, $site->webhook_secret))
+        ->assertServerError();
+});

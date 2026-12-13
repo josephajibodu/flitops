@@ -4,6 +4,7 @@ namespace App\Actions\Sites;
 
 use App\Enums\DeploymentStatus;
 use App\Enums\SiteStatus;
+use App\Exceptions\DeploymentBlockedException;
 use App\Jobs\DeploySiteJob;
 use App\Models\Deployment;
 use App\Models\Site;
@@ -20,12 +21,12 @@ class TriggerDeploymentAction
      *
      * @param  array{hash: string, message: string, author: ?string}|null  $commit
      *
-     * @throws \RuntimeException when a deployment is already in progress.
+     * @throws DeploymentBlockedException when a deployment is already in progress.
      */
     public function execute(Site $site, string $triggeredBy = 'manual', ?User $user = null, ?array $commit = null): Deployment
     {
         if ($site->status === SiteStatus::Isolating) {
-            throw new \RuntimeException('This site is being moved to its own user. Deploy again once that finishes.');
+            throw new DeploymentBlockedException('This site is being moved to its own user. Deploy again once that finishes.');
         }
 
         $inProgress = $site->deployments()
@@ -33,7 +34,7 @@ class TriggerDeploymentAction
             ->exists();
 
         if ($inProgress) {
-            throw new \RuntimeException(self::IN_PROGRESS_MESSAGE);
+            throw new DeploymentBlockedException(self::IN_PROGRESS_MESSAGE);
         }
 
         try {
@@ -47,7 +48,7 @@ class TriggerDeploymentAction
             // A concurrent request won the race between the check above and this
             // INSERT; the deployments_active_unique index rejected the duplicate.
             if ($this->isUniqueViolation($e)) {
-                throw new \RuntimeException(self::IN_PROGRESS_MESSAGE);
+                throw new DeploymentBlockedException(self::IN_PROGRESS_MESSAGE);
             }
 
             throw $e;
@@ -55,7 +56,17 @@ class TriggerDeploymentAction
 
         $site->update(['deployment_started_at' => now()]);
 
-        DeploySiteJob::dispatch($deployment)->onQueue('deploy');
+        // A deployment that never reaches the queue would stay pending and
+        // block every later deploy with "already in progress".
+        try {
+            DeploySiteJob::dispatch($deployment)->onQueue('deploy');
+        } catch (\Throwable $e) {
+            if ($deployment->fresh()?->status === DeploymentStatus::Pending) {
+                $deployment->delete();
+            }
+
+            throw $e;
+        }
 
         return $deployment;
     }

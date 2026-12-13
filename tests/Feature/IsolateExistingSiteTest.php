@@ -391,7 +391,7 @@ it('refuses to deploy while the site is being isolated', function () {
 
     $this->actingAs($this->user)
         ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments")
-        ->assertSessionHasErrors('deploy');
+        ->assertSessionHas('error', 'This site is being moved to its own user. Deploy again once that finishes.');
 
     expect($this->site->deployments()->count())->toBe(0);
 });

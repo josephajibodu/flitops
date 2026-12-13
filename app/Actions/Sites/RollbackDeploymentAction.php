@@ -3,6 +3,7 @@
 namespace App\Actions\Sites;
 
 use App\Enums\DeploymentStatus;
+use App\Exceptions\DeploymentBlockedException;
 use App\Jobs\RollbackSiteJob;
 use App\Models\Deployment;
 use App\Models\Site;
@@ -18,17 +19,17 @@ class RollbackDeploymentAction
      * creating a new Deployment row that reuses that release, then
      * dispatching RollbackSiteJob to swap `current` onto it.
      *
-     * @throws \RuntimeException when the target isn't a valid rollback candidate,
-     *                           or a deployment is already in progress.
+     * @throws DeploymentBlockedException when the target isn't a valid rollback candidate,
+     *                                    or a deployment is already in progress.
      */
     public function execute(Site $site, Deployment $target, ?User $user = null): Deployment
     {
         if ($target->site_id !== $site->id) {
-            throw new \RuntimeException('That deployment does not belong to this site.');
+            throw new DeploymentBlockedException('That deployment does not belong to this site.');
         }
 
         if ($target->status !== DeploymentStatus::Finished) {
-            throw new \RuntimeException('Only a finished deployment can be rolled back to.');
+            throw new DeploymentBlockedException('Only a finished deployment can be rolled back to.');
         }
 
         $inProgress = $site->deployments()
@@ -36,7 +37,7 @@ class RollbackDeploymentAction
             ->exists();
 
         if ($inProgress) {
-            throw new \RuntimeException(self::IN_PROGRESS_MESSAGE);
+            throw new DeploymentBlockedException(self::IN_PROGRESS_MESSAGE);
         }
 
         try {
@@ -52,7 +53,7 @@ class RollbackDeploymentAction
             ]);
         } catch (QueryException $e) {
             if ($this->isUniqueViolation($e)) {
-                throw new \RuntimeException(self::IN_PROGRESS_MESSAGE);
+                throw new DeploymentBlockedException(self::IN_PROGRESS_MESSAGE);
             }
 
             throw $e;
@@ -60,7 +61,17 @@ class RollbackDeploymentAction
 
         $site->update(['deployment_started_at' => now()]);
 
-        RollbackSiteJob::dispatch($rollback)->onQueue('deploy');
+        // A rollback that never reaches the queue would stay pending and
+        // block every later deploy with "already in progress".
+        try {
+            RollbackSiteJob::dispatch($rollback)->onQueue('deploy');
+        } catch (\Throwable $e) {
+            if ($rollback->fresh()?->status === DeploymentStatus::Pending) {
+                $rollback->delete();
+            }
+
+            throw $e;
+        }
 
         return $rollback;
     }

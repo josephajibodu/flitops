@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Sites\TriggerDeploymentAction;
 use App\Enums\DeploymentStatus;
 use App\Jobs\DeploySiteJob;
 use App\Models\Deployment;
@@ -7,6 +8,7 @@ use App\Models\Server;
 use App\Models\Site;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
@@ -78,7 +80,7 @@ it('redirects back with an error instead of failing when a deployment is already
         ->post(storeDeploymentUrl($this->team, $this->server, $this->site));
 
     $response->assertRedirect();
-    $response->assertSessionHasErrors('deploy');
+    $response->assertSessionHas('error', 'A deployment is already in progress for this site.');
 
     expect($this->site->deployments()->count())->toBe(1);
     Queue::assertNotPushed(DeploySiteJob::class);
@@ -99,4 +101,13 @@ it('prevents a non-team-member from triggering a deployment', function () {
         ->assertForbidden();
 
     Queue::assertNotPushed(DeploySiteJob::class);
+});
+
+it('removes the deployment when it cannot be queued, so later deploys are not blocked', function () {
+    $this->mock(Dispatcher::class)->shouldReceive('dispatch')->andThrow(new RuntimeException('Redis is down'));
+
+    expect(fn () => app(TriggerDeploymentAction::class)->execute($this->site))
+        ->toThrow(RuntimeException::class, 'Redis is down');
+
+    expect($this->site->deployments()->count())->toBe(0);
 });
