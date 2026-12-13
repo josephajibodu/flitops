@@ -4,8 +4,12 @@ namespace App\Jobs;
 
 use App\Actions\Backups\RunDatabaseBackup;
 use App\Actions\Backups\RunSqliteBackup;
+use App\Enums\BackupStatus;
 use App\Enums\PlanFeature;
+use App\Exceptions\BackupFailedException;
 use App\Models\BackupSchedule;
+use App\Models\Server;
+use App\Notifications\DatabaseBackupFailed;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +59,13 @@ class CollectDueBackupsJob implements ShouldQueue
                 }
 
                 $server = $schedule->site?->server ?? $schedule->serverDatabase->server;
-                if (! $server->isReady() || ! $server->team?->planIncludes(PlanFeature::DatabaseBackups)) {
+                if (! $server->team?->planIncludes(PlanFeature::DatabaseBackups)) {
+                    return;
+                }
+
+                if (! $server->isReady()) {
+                    $this->recordSkippedRun($schedule, $server);
+
                     return;
                 }
 
@@ -65,5 +75,25 @@ class CollectDueBackupsJob implements ShouldQueue
                     $databaseBackup->trigger($schedule->serverDatabase, $schedule->storageProvider, 'scheduled');
                 }
             });
+    }
+
+    /**
+     * A scheduled run that couldn't start because the server was offline or
+     * unreachable. It goes in the backups list as failed, and the owner gets
+     * the usual email, so a missed backup never passes unnoticed.
+     */
+    private function recordSkippedRun(BackupSchedule $schedule, Server $server): void
+    {
+        $backup = ($schedule->site?->backups() ?? $schedule->serverDatabase->backups())->create([
+            'storage_provider_id' => $schedule->storage_provider_id,
+            'status' => BackupStatus::Pending,
+            'triggered_by' => 'scheduled',
+        ]);
+
+        $backup->markAsFailed(new BackupFailedException(
+            "The server \"{$server->name}\" wasn't online and reachable when this backup was due, so it didn't run. The next one runs on schedule.",
+        ));
+
+        ($server->team?->owner ?? $server->user)?->notify(new DatabaseBackupFailed($backup));
     }
 }

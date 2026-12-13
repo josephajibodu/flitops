@@ -148,10 +148,17 @@ export default function SiteCommandsIndex({
                 'X-Requested-With': 'XMLHttpRequest',
             },
         })
-            .then((response) => response.json())
-            .then((data) =>
-                setLogsOutput({ runId, content: data.output ?? '' }),
-            )
+            .then(async (response) => {
+                const data = await response.json().catch(() => ({}));
+
+                setLogsOutput({
+                    runId,
+                    content: response.ok
+                        ? (data.output ?? '')
+                        : (data.message ??
+                          `Couldn't load the output (error ${response.status}). Refresh the page and try again.`),
+                });
+            })
             .catch((error) => {
                 if (error.name !== 'AbortError') {
                     setLogsOutput({ runId, content: 'Failed to load output.' });

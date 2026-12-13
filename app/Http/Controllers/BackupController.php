@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Backups\DeleteBackup;
 use App\Actions\Backups\RestoreDatabaseBackup;
 use App\Actions\Backups\RunDatabaseBackup;
 use App\Enums\BackupStatus;
 use App\Enums\PlanFeature;
 use App\Events\BackupStatusChanged;
+use App\Exceptions\BackupFailedException;
 use App\Http\Resources\BackupResource;
 use App\Http\Resources\BackupScheduleResource;
 use App\Http\Resources\ServerDatabaseResource;
@@ -81,19 +83,15 @@ class BackupController extends Controller
         Server $server,
         ServerDatabase $server_database,
         Backup $backup,
-        StorageProviderManager $storageProviderManager,
+        DeleteBackup $deleteBackup,
     ): RedirectResponse {
         $this->authorize('deleteBackups', $server);
 
-        if ($backup->storage_path) {
-            try {
-                $storageProviderManager->forAccount($backup->storageProvider)->delete($backup->storage_path);
-            } catch (\Throwable) {
-                // Best effort — still remove the row so it stops cluttering the list.
-            }
+        try {
+            $deleteBackup->execute($backup);
+        } catch (BackupFailedException $e) {
+            return back()->with('error', $e->getMessage());
         }
-
-        $backup->delete();
 
         return redirect()
             ->back()

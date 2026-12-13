@@ -205,9 +205,26 @@ export function ProcessesPanel({
                     'X-Requested-With': 'XMLHttpRequest',
                 },
             })
-                .then((r) => r.text())
-                .then((text) => setLogsContent(text))
-                .catch(() => setLogsContent('Failed to load logs.'))
+                .then(async (r) => {
+                    const text = await r.text();
+                    // Our own failures come back as plain text saying why;
+                    // anything else (an expired session, no access) is a page
+                    // that shouldn't be shown as if it were the log.
+                    const isPlainText = r.headers
+                        .get('content-type')
+                        ?.startsWith('text/plain');
+
+                    setLogsContent(
+                        r.ok || isPlainText
+                            ? text
+                            : `Couldn't load the logs (error ${r.status}). Refresh the page and try again.`,
+                    );
+                })
+                .catch(() =>
+                    setLogsContent(
+                        "Couldn't reach FlitOps to load the logs. Check your connection and try again.",
+                    ),
+                )
                 .finally(() => setLogsLoading(false));
         },
         [serverId, teamPath],

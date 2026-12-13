@@ -136,6 +136,8 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                 www_redirect: 'from_www',
             });
             setSheetOpen(true);
+        } catch {
+            setHostnameError("Couldn't reach FlitOps to check this domain. Check your connection and try again.");
         } finally {
             setValidating(false);
         }

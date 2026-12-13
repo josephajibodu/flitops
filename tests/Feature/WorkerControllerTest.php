@@ -240,6 +240,35 @@ it('returns worker logs from the log file FlitOps chose', function () {
     expect($response->getContent())->toBe('processed job 1');
 });
 
+it('says why when it cannot connect to the server to read worker logs', function () {
+    $worker = Worker::factory()->create(['server_id' => $this->server->id]);
+    $sshService = Mockery::mock(SshService::class);
+    $sshService->shouldReceive('connect')->andThrow(new RuntimeException('Connection timed out'));
+    $this->app->instance(SshService::class, $sshService);
+
+    $response = $this->actingAs($this->user)
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/workers/{$worker->id}/logs");
+
+    $response->assertStatus(502);
+    expect($response->getContent())->toBe("Couldn't connect to {$this->server->name} to read the log: Connection timed out");
+});
+
+it('says when a worker has no log file yet', function () {
+    $worker = Worker::factory()->create(['server_id' => $this->server->id]);
+    $connection = Mockery::mock(SshConnection::class);
+    $connection->shouldReceive('download')->andThrow(new RuntimeException('Failed to download'));
+    $connection->shouldReceive('disconnect')->once();
+    $sshService = Mockery::mock(SshService::class);
+    $sshService->shouldReceive('connect')->andReturn($connection);
+    $this->app->instance(SshService::class, $sshService);
+
+    $response = $this->actingAs($this->user)
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/workers/{$worker->id}/logs");
+
+    $response->assertOk();
+    expect($response->getContent())->toStartWith("There's no log file yet at /var/log/supervisor/flitops-worker-{$worker->id}.log.");
+});
+
 it('denies access to worker from another server', function () {
     $otherServer = Server::factory()->forTeam($this->team)->create();
     $worker = Worker::factory()->create(['server_id' => $otherServer->id]);

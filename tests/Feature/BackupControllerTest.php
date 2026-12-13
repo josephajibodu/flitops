@@ -130,6 +130,26 @@ describe('destroy', function () {
         $this->assertDatabaseMissing('backups', ['id' => $backup->id]);
     });
 
+    it('keeps the backup and says why when its file cannot be deleted from storage', function () {
+        $backup = Backup::factory()->completed()->create([
+            'server_database_id' => $this->serverDatabase->id,
+            'storage_provider_id' => $this->storageProvider->id,
+        ]);
+
+        $storageManager = Mockery::mock(StorageProviderManager::class);
+        $driver = Mockery::mock(CloudflareR2Driver::class);
+        $driver->shouldReceive('delete')->once()->andThrow(new RuntimeException('Access Denied'));
+        $storageManager->shouldReceive('forAccount')->andReturn($driver);
+        $this->app->instance(StorageProviderManager::class, $storageManager);
+
+        $this->actingAs($this->user)
+            ->delete("{$this->basePath}/{$backup->id}")
+            ->assertRedirect()
+            ->assertSessionHas('error', "Couldn't delete the backup file from \"{$this->storageProvider->name}\", so the backup was kept. Access Denied");
+
+        $this->assertDatabaseHas('backups', ['id' => $backup->id]);
+    });
+
     it('404s when the backup belongs to a different database', function () {
         $otherDatabase = ServerDatabase::factory()->create(['server_id' => $this->server->id]);
         $backup = Backup::factory()->completed()->create([
