@@ -71,8 +71,8 @@ it('opens every admin page for staff', function () {
         "/admin/users/{$team->user_id}",
         '/admin/servers',
         "/admin/servers/{$server->getRouteKey()}",
-        '/admin/sites',
-        "/admin/sites/{$site->getRouteKey()}",
+        '/admin/apps',
+        "/admin/apps/{$site->getRouteKey()}",
         '/admin/deployments',
         "/admin/deployments/{$deployment->getRouteKey()}",
         '/admin/audit-log',
@@ -111,7 +111,7 @@ it('never shows a server\'s or a site\'s secrets', function () {
         ->assertOk()
         ->assertDontSee('sudo-secret-123')
         ->assertDontSee('db-secret-456');
-    $this->get("/admin/sites/{$site->getRouteKey()}")
+    $this->get("/admin/apps/{$site->getRouteKey()}")
         ->assertOk()
         ->assertDontSee('env-secret-789')
         ->assertDontSee('webhook-secret-000');

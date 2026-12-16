@@ -28,7 +28,7 @@ class Dashboard extends BaseDashboard
 
     public function getSubheading(): string
     {
-        return 'Here\'s how Flitops customers\' servers and sites are doing.';
+        return 'Here\'s how Flitops customers\' servers and apps are doing.';
     }
 
     public function getColumns(): int

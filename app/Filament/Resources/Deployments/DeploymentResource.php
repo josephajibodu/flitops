@@ -51,7 +51,7 @@ class DeploymentResource extends ReadOnlyResource
                     ->columnSpanFull()
                     ->schema([
                         TextEntry::make('site.domain')
-                            ->label('Site')
+                            ->label('App')
                             ->url(fn (Deployment $record): string => SiteResource::getUrl('view', ['record' => $record->site])),
                         TextEntry::make('site.server.team.name')->label('Team'),
                         StatusBadge::entry('status'),
@@ -95,7 +95,7 @@ class DeploymentResource extends ReadOnlyResource
     public static function columns(bool $withSite = true): array
     {
         return array_values(array_filter([
-            $withSite ? TextColumn::make('site.domain')->label('Site')->searchable() : null,
+            $withSite ? TextColumn::make('site.domain')->label('App')->searchable() : null,
             $withSite ? TextColumn::make('site.server.team.name')->label('Team') : null,
             TextColumn::make('commit_message')
                 ->label('Commit')

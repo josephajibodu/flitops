@@ -34,7 +34,7 @@ class PlatformStats extends StatsOverviewWidget
             Stat::make('Servers', number_format(Server::query()->count()))
                 ->description(number_format(Server::query()->where('status', ServerStatus::Active)->count()).' active · '.number_format($serversInError).' in error')
                 ->color($serversInError > 0 ? 'danger' : 'gray'),
-            Stat::make('Sites', number_format(Site::query()->count())),
+            Stat::make('Apps', number_format(Site::query()->count())),
         ];
     }
 }

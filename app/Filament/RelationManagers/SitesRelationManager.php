@@ -15,6 +15,10 @@ class SitesRelationManager extends ReadOnlyRelationManager
 {
     protected static string $relationship = 'sites';
 
+    protected static ?string $title = 'Apps';
+
+    protected static ?string $modelLabel = 'app';
+
     public function table(Table $table): Table
     {
         return $table
