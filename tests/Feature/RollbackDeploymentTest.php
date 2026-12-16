@@ -95,7 +95,7 @@ it('rolls back to a finished deployment via the http endpoint', function () {
     $target = Deployment::factory()->finished()->forSite($this->site)->create();
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$target->id}/rollback");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$target->id}/rollback");
 
     $response->assertRedirect();
     Queue::assertPushed(RollbackSiteJob::class);
@@ -106,8 +106,8 @@ it('returns an error when rolling back to a non-finished deployment via http', f
     $target = Deployment::factory()->pending()->forSite($this->site)->create();
 
     $response = $this->actingAs($this->user)
-        ->from("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$target->id}")
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$target->id}/rollback");
+        ->from("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$target->id}")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$target->id}/rollback");
 
     $response->assertRedirect();
     $response->assertSessionHas('error', 'Only a finished deployment can be rolled back to.');
@@ -117,7 +117,7 @@ it('returns an error when rolling back to a non-finished deployment via http', f
 it('requires authentication to roll back a deployment', function () {
     $target = Deployment::factory()->finished()->forSite($this->site)->create();
 
-    $this->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$target->id}/rollback")
+    $this->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$target->id}/rollback")
         ->assertRedirect('/login');
 });
 
@@ -126,7 +126,7 @@ it('prevents a non-team-member from rolling back a deployment', function () {
     $target = Deployment::factory()->finished()->forSite($this->site)->create();
 
     $this->actingAs($outsider)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$target->id}/rollback")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$target->id}/rollback")
         ->assertForbidden();
 });
 

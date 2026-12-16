@@ -63,13 +63,13 @@ export default function DeploymentsShow({ deployment: deploymentProp, server: se
     const [rollbackDialogOpen, setRollbackDialogOpen] = useState(false);
 
     const handleRollback = () => {
-        rollbackForm.post(teamPath(`/servers/${serverId}/sites/${site.id}/deployments/${deployment.id}/rollback`), {
+        rollbackForm.post(teamPath(`/servers/${serverId}/apps/${site.id}/deployments/${deployment.id}/rollback`), {
             onFinish: () => setRollbackDialogOpen(false),
         });
     };
 
     const handleRedeploy = () => {
-        redeployForm.post(teamPath(`/servers/${serverId}/sites/${site.id}/deployments`));
+        redeployForm.post(teamPath(`/servers/${serverId}/apps/${site.id}/deployments`));
     };
 
     useEffect(() => {
@@ -93,9 +93,9 @@ export default function DeploymentsShow({ deployment: deploymentProp, server: se
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: teamPath('/servers') },
         { title: server?.name || site.server?.name || 'Server', href: teamPath(`/servers/${serverId}`) },
-        { title: site.domain, href: teamPath(`/servers/${serverId}/sites/${site.id}`) },
-        { title: 'Deployments', href: teamPath(`/servers/${serverId}/sites/${site.id}/deployments`) },
-        { title: `#${deployment.id}`, href: teamPath(`/servers/${serverId}/sites/${site.id}/deployments/${deployment.id}`) },
+        { title: site.domain, href: teamPath(`/servers/${serverId}/apps/${site.id}`) },
+        { title: 'Deployments', href: teamPath(`/servers/${serverId}/apps/${site.id}/deployments`) },
+        { title: `#${deployment.id}`, href: teamPath(`/servers/${serverId}/apps/${site.id}/deployments/${deployment.id}`) },
     ];
 
     const siteUrl = site.server?.ip_address
@@ -141,7 +141,7 @@ export default function DeploymentsShow({ deployment: deploymentProp, server: se
                                     onSubmit={(e) => {
                                         e.preventDefault();
                                         cancelForm.post(
-                                            teamPath(`/servers/${serverId}/sites/${site.id}/deployments/${deployment.id}/cancel`),
+                                            teamPath(`/servers/${serverId}/apps/${site.id}/deployments/${deployment.id}/cancel`),
                                         );
                                     }}
                                 >

@@ -109,7 +109,7 @@ it('isolates new sites by default', function () {
     Queue::fake([CreateSiteJob::class]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'example.com',
             'project_type' => 'laravel',
@@ -127,7 +127,7 @@ it('keeps an unisolated site on the server user when the box is unticked', funct
     Queue::fake([CreateSiteJob::class]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'example.com',
             'project_type' => 'laravel',
@@ -561,7 +561,7 @@ it('defaults the site processes page to the site user', function () {
     $site = isolatedLaravelSite($this->server);
 
     $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/processes")
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/processes")
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('defaultUser', 'example_com'));
 });
@@ -578,8 +578,8 @@ it('moves an isolated site pool when its php version changes', function () {
     $site = isolatedLaravelSite($this->server);
     $plainSite = Site::factory()->forServer($this->server)->create(['php_version' => '8.3']);
 
-    $this->actingAs($this->user)->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", ['php_version' => '8.4']);
-    $this->actingAs($this->user)->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$plainSite->id}", ['php_version' => '8.4']);
+    $this->actingAs($this->user)->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", ['php_version' => '8.4']);
+    $this->actingAs($this->user)->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$plainSite->id}", ['php_version' => '8.4']);
 
     Queue::assertPushed(MoveSitePhpPoolJob::class, fn ($job) => $job->site->is($site) && $job->previousPhpVersion === '8.3');
     Queue::assertPushed(SyncSiteNginxJob::class, fn ($job) => $job->site->is($plainSite));
@@ -730,8 +730,8 @@ it('clears the error and queues the retry, keeping the site and its settings', f
     $site = failedIsolatedSite($this->server);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/retry")
-        ->assertRedirect("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/retry")
+        ->assertRedirect("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
     $site->refresh();
 
@@ -752,7 +752,7 @@ it('does not retry a site whose creation did not fail', function (SiteStatus $st
     $site->update(['status' => $status, 'error_message' => $errorMessage]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/retry")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/retry")
         ->assertRedirect();
 
     expect($site->refresh()->status)->toBe($status);
@@ -769,7 +769,7 @@ it('does not let a team member without site permissions retry', function () {
     $viewer = User::factory()->viewerOf($this->team)->create();
 
     $this->actingAs($viewer)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/retry")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/retry")
         ->assertForbidden();
 
     expect($site->refresh()->status)->toBe(SiteStatus::Failed);

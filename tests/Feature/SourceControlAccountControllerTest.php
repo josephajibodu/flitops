@@ -257,10 +257,10 @@ it('persists the popup flag in session when the redirect endpoint receives popup
     Socialite::shouldReceive('driver')->with('github')->andReturn($driver);
 
     $this->actingAs($this->user)
-        ->get('/auth/github/redirect?popup=1&redirect=/team/servers/1/sites/create');
+        ->get('/auth/github/redirect?popup=1&redirect=/team/servers/1/apps/create');
 
     expect(session('source_control_popup'))->toBeTrue()
-        ->and(session('source_control_redirect'))->toBe('/team/servers/1/sites/create');
+        ->and(session('source_control_redirect'))->toBe('/team/servers/1/apps/create');
 });
 
 it('only sends the user back to a page on this site after connecting', function (string $redirect) {

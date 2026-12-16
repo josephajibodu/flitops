@@ -27,7 +27,7 @@ beforeEach(function () {
 
 function storeDeploymentUrl(Team $team, Server $server, Site $site): string
 {
-    return "/{$team->slug}/servers/{$server->id}/sites/{$site->id}/deployments";
+    return "/{$team->slug}/servers/{$server->id}/apps/{$site->id}/deployments";
 }
 
 it('triggers a deployment and redirects to the new deployment', function () {

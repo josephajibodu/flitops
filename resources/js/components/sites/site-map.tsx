@@ -219,7 +219,7 @@ export function SiteMap({
 }: SiteMapProps) {
     const teamPath = useTeamPath();
     const sitePath = (path: string) =>
-        teamPath(`/servers/${server.id}/sites/${site.id}${path}`);
+        teamPath(`/servers/${server.id}/apps/${site.id}${path}`);
 
     const { canvasRef, nodeRef, paths } = useConnectorPaths();
 

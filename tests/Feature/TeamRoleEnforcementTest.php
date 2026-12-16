@@ -25,7 +25,7 @@ beforeEach(function () {
     $this->server = Server::factory()->forTeam($this->team)->active()->create();
     $this->site = Site::factory()->forServer($this->server)->create(['env_content' => "APP_KEY=base64:super-secret\n"]);
     $this->serverPath = "/{$this->team->slug}/servers/{$this->server->id}";
-    $this->sitePath = "{$this->serverPath}/sites/{$this->site->id}";
+    $this->sitePath = "{$this->serverPath}/apps/{$this->site->id}";
 
     $this->developer = User::factory()->developerOf($this->team)->create();
     $this->viewer = User::factory()->viewerOf($this->team)->create();

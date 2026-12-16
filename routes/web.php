@@ -150,8 +150,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->where('repository', '.*')
                 ->name('source-control.framework');
 
-            // Redirect /{team}/sites → /{team}/servers
-            Route::get('sites', fn ($team) => redirect()->route('servers.index', $team))
+            // Redirect /{team}/apps → /{team}/servers
+            Route::get('apps', fn ($team) => redirect()->route('servers.index', $team))
                 ->name('sites.redirect');
 
             // Provider Accounts
@@ -190,115 +190,115 @@ Route::middleware(['auth', 'verified'])->group(function () {
             // Sites and all nested server resources
             Route::middleware(['can:view,server'])->scopeBindings()->group(function () {
                 // Sites
-                Route::get('servers/{server}/sites', [SiteController::class, 'index'])
+                Route::get('servers/{server}/apps', [SiteController::class, 'index'])
                     ->name('servers.sites.index');
-                Route::get('servers/{server}/sites/create', [SiteController::class, 'create'])
+                Route::get('servers/{server}/apps/create', [SiteController::class, 'create'])
                     ->name('servers.sites.create');
-                Route::post('servers/{server}/sites', [SiteController::class, 'store'])
+                Route::post('servers/{server}/apps', [SiteController::class, 'store'])
                     ->name('servers.sites.store');
-                Route::post('servers/{server}/sites/check-site-name', [SiteController::class, 'checkSiteName'])
+                Route::post('servers/{server}/apps/check-app-name', [SiteController::class, 'checkSiteName'])
                     ->name('servers.sites.check-site-name');
-                Route::get('servers/{server}/sites/{site}', [SiteController::class, 'show'])
+                Route::get('servers/{server}/apps/{site}', [SiteController::class, 'show'])
                     ->name('servers.sites.show');
-                Route::get('servers/{server}/sites/{site}/edit', [SiteController::class, 'edit'])
+                Route::get('servers/{server}/apps/{site}/edit', [SiteController::class, 'edit'])
                     ->name('servers.sites.edit');
-                Route::put('servers/{server}/sites/{site}', [SiteController::class, 'update'])
+                Route::put('servers/{server}/apps/{site}', [SiteController::class, 'update'])
                     ->name('servers.sites.update');
-                Route::delete('servers/{server}/sites/{site}', [SiteController::class, 'destroy'])
+                Route::delete('servers/{server}/apps/{site}', [SiteController::class, 'destroy'])
                     ->name('servers.sites.destroy');
-                Route::post('servers/{server}/sites/{site}/retry', [SiteController::class, 'retry'])
+                Route::post('servers/{server}/apps/{site}/retry', [SiteController::class, 'retry'])
                     ->name('servers.sites.retry');
-                Route::post('servers/{server}/sites/{site}/isolate', [SiteIsolationController::class, 'store'])
+                Route::post('servers/{server}/apps/{site}/isolate', [SiteIsolationController::class, 'store'])
                     ->name('servers.sites.isolate');
 
                 // Domains
-                Route::get('servers/{server}/sites/{site}/domains', [SiteDomainController::class, 'index'])
+                Route::get('servers/{server}/apps/{site}/domains', [SiteDomainController::class, 'index'])
                     ->name('servers.sites.domains.index');
-                Route::post('servers/{server}/sites/{site}/domains/validate', [SiteDomainController::class, 'validateHostname'])
+                Route::post('servers/{server}/apps/{site}/domains/validate', [SiteDomainController::class, 'validateHostname'])
                     ->name('servers.sites.domains.validate');
-                Route::post('servers/{server}/sites/{site}/domains', [SiteDomainController::class, 'store'])
+                Route::post('servers/{server}/apps/{site}/domains', [SiteDomainController::class, 'store'])
                     ->name('servers.sites.domains.store');
-                Route::patch('servers/{server}/sites/{site}/domains/{domain:ulid}', [SiteDomainController::class, 'update'])
+                Route::patch('servers/{server}/apps/{site}/domains/{domain:ulid}', [SiteDomainController::class, 'update'])
                     ->name('servers.sites.domains.update');
-                Route::delete('servers/{server}/sites/{site}/domains/{domain:ulid}', [SiteDomainController::class, 'destroy'])
+                Route::delete('servers/{server}/apps/{site}/domains/{domain:ulid}', [SiteDomainController::class, 'destroy'])
                     ->name('servers.sites.domains.destroy');
-                Route::post('servers/{server}/sites/{site}/domains/{domain:ulid}/primary', [SiteDomainController::class, 'setPrimary'])
+                Route::post('servers/{server}/apps/{site}/domains/{domain:ulid}/primary', [SiteDomainController::class, 'setPrimary'])
                     ->name('servers.sites.domains.primary');
-                Route::post('servers/{server}/sites/{site}/domains/{domain:ulid}/verify', [SiteDomainController::class, 'verify'])
+                Route::post('servers/{server}/apps/{site}/domains/{domain:ulid}/verify', [SiteDomainController::class, 'verify'])
                     ->name('servers.sites.domains.verify');
-                Route::post('servers/{server}/sites/{site}/domains/{domain:ulid}/ssl/renew', [SiteDomainController::class, 'renewSsl'])
+                Route::post('servers/{server}/apps/{site}/domains/{domain:ulid}/ssl/renew', [SiteDomainController::class, 'renewSsl'])
                     ->name('servers.sites.domains.ssl.renew');
 
                 // Environment & deploy script
-                Route::get('servers/{server}/sites/{site}/environment', [EnvironmentController::class, 'show'])
+                Route::get('servers/{server}/apps/{site}/environment', [EnvironmentController::class, 'show'])
                     ->name('servers.sites.environment.show');
-                Route::put('servers/{server}/sites/{site}/environment', [EnvironmentController::class, 'update'])
+                Route::put('servers/{server}/apps/{site}/environment', [EnvironmentController::class, 'update'])
                     ->name('servers.sites.environment.update');
-                Route::get('servers/{server}/sites/{site}/deploy-script', [DeployScriptController::class, 'show'])
+                Route::get('servers/{server}/apps/{site}/deploy-script', [DeployScriptController::class, 'show'])
                     ->name('servers.sites.deploy-script.show');
-                Route::put('servers/{server}/sites/{site}/deploy-script', [DeployScriptController::class, 'update'])
+                Route::put('servers/{server}/apps/{site}/deploy-script', [DeployScriptController::class, 'update'])
                     ->name('servers.sites.deploy-script.update');
 
                 // Deployments
-                Route::get('servers/{server}/sites/{site}/deployments', [DeploymentController::class, 'index'])
+                Route::get('servers/{server}/apps/{site}/deployments', [DeploymentController::class, 'index'])
                     ->name('servers.sites.deployments.index');
-                Route::post('servers/{server}/sites/{site}/deployments', [DeploymentController::class, 'store'])
+                Route::post('servers/{server}/apps/{site}/deployments', [DeploymentController::class, 'store'])
                     ->name('servers.sites.deployments.store');
-                Route::get('servers/{server}/sites/{site}/deployments/{deployment}', [DeploymentController::class, 'show'])
+                Route::get('servers/{server}/apps/{site}/deployments/{deployment}', [DeploymentController::class, 'show'])
                     ->name('servers.sites.deployments.show');
-                Route::post('servers/{server}/sites/{site}/deployments/{deployment}/cancel', [DeploymentController::class, 'cancel'])
+                Route::post('servers/{server}/apps/{site}/deployments/{deployment}/cancel', [DeploymentController::class, 'cancel'])
                     ->name('servers.sites.deployments.cancel');
-                Route::post('servers/{server}/sites/{site}/deployments/{deployment}/rollback', [DeploymentController::class, 'rollback'])
+                Route::post('servers/{server}/apps/{site}/deployments/{deployment}/rollback', [DeploymentController::class, 'rollback'])
                     ->name('servers.sites.deployments.rollback');
 
                 // Command runs
-                Route::get('servers/{server}/sites/{site}/command-runs', [SiteCommandRunController::class, 'index'])
+                Route::get('servers/{server}/apps/{site}/command-runs', [SiteCommandRunController::class, 'index'])
                     ->name('servers.sites.command-runs.index');
-                Route::post('servers/{server}/sites/{site}/command-runs', [SiteCommandRunController::class, 'store'])
+                Route::post('servers/{server}/apps/{site}/command-runs', [SiteCommandRunController::class, 'store'])
                     ->name('servers.sites.command-runs.store');
-                Route::get('servers/{server}/sites/{site}/command-runs/{command_run}', [SiteCommandRunController::class, 'show'])
+                Route::get('servers/{server}/apps/{site}/command-runs/{command_run}', [SiteCommandRunController::class, 'show'])
                     ->name('servers.sites.command-runs.show');
 
                 // The site's database and its backups
-                Route::get('servers/{server}/sites/{site}/database', [SiteDatabaseController::class, 'show'])
+                Route::get('servers/{server}/apps/{site}/database', [SiteDatabaseController::class, 'show'])
                     ->name('servers.sites.database.show');
 
                 // SQLite backups (sites without a server database)
-                Route::put('servers/{server}/sites/{site}/backup-schedule', [SiteBackupScheduleController::class, 'update'])
+                Route::put('servers/{server}/apps/{site}/backup-schedule', [SiteBackupScheduleController::class, 'update'])
                     ->name('servers.sites.backup-schedule.update');
-                Route::get('servers/{server}/sites/{site}/backups', [SiteBackupController::class, 'index'])
+                Route::get('servers/{server}/apps/{site}/backups', [SiteBackupController::class, 'index'])
                     ->name('servers.sites.backups.index');
-                Route::post('servers/{server}/sites/{site}/backups', [SiteBackupController::class, 'store'])
+                Route::post('servers/{server}/apps/{site}/backups', [SiteBackupController::class, 'store'])
                     ->name('servers.sites.backups.store');
-                Route::delete('servers/{server}/sites/{site}/backups/{backup}', [SiteBackupController::class, 'destroy'])
+                Route::delete('servers/{server}/apps/{site}/backups/{backup}', [SiteBackupController::class, 'destroy'])
                     ->name('servers.sites.backups.destroy');
-                Route::get('servers/{server}/sites/{site}/backups/{backup}/download', [SiteBackupController::class, 'download'])
+                Route::get('servers/{server}/apps/{site}/backups/{backup}/download', [SiteBackupController::class, 'download'])
                     ->name('servers.sites.backups.download');
 
                 // Processes (site-scoped view; CUD reuses server-scoped routes below since workers/cron rows are server-unique)
-                Route::get('servers/{server}/sites/{site}/processes', [SiteProcessController::class, 'index'])
+                Route::get('servers/{server}/apps/{site}/processes', [SiteProcessController::class, 'index'])
                     ->name('servers.sites.processes.index');
 
                 // Logs
-                Route::get('servers/{server}/sites/{site}/logs', [SiteLogController::class, 'index'])
+                Route::get('servers/{server}/apps/{site}/logs', [SiteLogController::class, 'index'])
                     ->name('servers.sites.logs.index');
 
                 // Nginx file management
-                Route::get('servers/{server}/sites/{site}/nginx', [SiteNginxController::class, 'index'])
+                Route::get('servers/{server}/apps/{site}/nginx', [SiteNginxController::class, 'index'])
                     ->name('servers.sites.nginx.index');
-                Route::post('servers/{server}/sites/{site}/nginx', [SiteNginxController::class, 'store'])
+                Route::post('servers/{server}/apps/{site}/nginx', [SiteNginxController::class, 'store'])
                     ->name('servers.sites.nginx.store');
-                Route::put('servers/{server}/sites/{site}/nginx/{nginxFile}', [SiteNginxController::class, 'update'])
+                Route::put('servers/{server}/apps/{site}/nginx/{nginxFile}', [SiteNginxController::class, 'update'])
                     ->name('servers.sites.nginx.update');
-                Route::patch('servers/{server}/sites/{site}/nginx/{nginxFile}/rename', [SiteNginxController::class, 'rename'])
+                Route::patch('servers/{server}/apps/{site}/nginx/{nginxFile}/rename', [SiteNginxController::class, 'rename'])
                     ->name('servers.sites.nginx.rename');
-                Route::delete('servers/{server}/sites/{site}/nginx/{nginxFile}', [SiteNginxController::class, 'destroy'])
+                Route::delete('servers/{server}/apps/{site}/nginx/{nginxFile}', [SiteNginxController::class, 'destroy'])
                     ->name('servers.sites.nginx.destroy');
-                Route::get('servers/{server}/sites/{site}/nginx-history/{nginxHistory}', [SiteNginxController::class, 'history'])
+                Route::get('servers/{server}/apps/{site}/nginx-history/{nginxHistory}', [SiteNginxController::class, 'history'])
                     ->name('servers.sites.nginx.history.show');
-                Route::post('servers/{server}/sites/{site}/nginx-history/{nginxHistory}/restore', [SiteNginxController::class, 'restore'])
+                Route::post('servers/{server}/apps/{site}/nginx-history/{nginxHistory}/restore', [SiteNginxController::class, 'restore'])
                     ->name('servers.sites.nginx.history.restore');
-                Route::post('servers/{server}/sites/{site}/nginx/refresh', [SiteNginxController::class, 'refresh'])
+                Route::post('servers/{server}/apps/{site}/nginx/refresh', [SiteNginxController::class, 'refresh'])
                     ->name('servers.sites.nginx.refresh');
 
                 // Databases and database users

@@ -39,7 +39,7 @@ it('shows the server database the site uses, with that databases schedule and ba
     Backup::factory()->forSite($site)->completed()->create(['storage_provider_id' => $this->storageProvider->id]);
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/database");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/database");
 
     $response->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -61,7 +61,7 @@ it('shows the sqlite file and the sites own schedule and backups when the site h
     $siteBackup = Backup::factory()->forSite($site)->completed()->create(['storage_provider_id' => $this->storageProvider->id]);
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/database");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/database");
 
     $response->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -82,7 +82,7 @@ it('refreshes the schedule and backups from the server the site database lives o
     $listener = "private:server.{$databaseServer->id} backup.status.changed";
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/database");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/database");
 
     expect(liveProps($response))->toBe([
         'schedule' => [$listener],
@@ -95,7 +95,7 @@ it('refreshes the schedule and backups from the sites own server when it has no 
     $listener = "private:server.{$this->server->id} backup.status.changed";
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/database");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/database");
 
     expect(liveProps($response))->toBe([
         'schedule' => [$listener],
@@ -110,7 +110,7 @@ it('shows no database for a site that has neither a server database nor sqlite',
     ]);
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/database");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/database");
 
     $response->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -126,7 +126,7 @@ it('denies access to another teams site', function () {
     $site = Site::factory()->forServer($this->server)->create();
 
     $response = $this->actingAs(User::factory()->create())
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/database");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/database");
 
     $response->assertForbidden();
 });

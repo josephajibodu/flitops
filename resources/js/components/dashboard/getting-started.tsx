@@ -125,7 +125,7 @@ export function GettingStartedChecklist({
             done: sites > 0,
             href:
                 firstServerId !== null
-                    ? teamPath(`/servers/${firstServerId}/sites/create`)
+                    ? teamPath(`/servers/${firstServerId}/apps/create`)
                     : null,
             actionLabel: 'Create site',
         },

@@ -227,7 +227,7 @@ export default function Dashboard({
                                                 <TableCell>
                                                     <Link
                                                         href={teamPath(
-                                                            `/servers/${alert.site.server_id}/sites/${alert.site.id}/domains`,
+                                                            `/servers/${alert.site.server_id}/apps/${alert.site.id}/domains`,
                                                         )}
                                                         className="font-medium hover:underline"
                                                     >
@@ -338,7 +338,7 @@ export default function Dashboard({
                                                         <TableCell>
                                                             <Link
                                                                 href={teamPath(
-                                                                    `/servers/${deployment.site.server_id}/sites/${deployment.site.id}`,
+                                                                    `/servers/${deployment.site.server_id}/apps/${deployment.site.id}`,
                                                                 )}
                                                                 className="font-medium hover:underline"
                                                             >

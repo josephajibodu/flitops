@@ -91,8 +91,8 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: teamPath('/servers') },
         { title: server?.name || site.server?.name || 'Server', href: teamPath(`/servers/${serverId}`) },
-        { title: site.domain, href: teamPath(`/servers/${serverId}/sites/${site.id}`) },
-        { title: 'Domains', href: teamPath(`/servers/${serverId}/sites/${site.id}/domains`) },
+        { title: site.domain, href: teamPath(`/servers/${serverId}/apps/${site.id}`) },
+        { title: 'Domains', href: teamPath(`/servers/${serverId}/apps/${site.id}/domains`) },
     ];
 
     const sortedDomains = [...domainList].sort((a, b) => {
@@ -114,7 +114,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
         setValidating(true);
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         try {
-            const res = await fetch(teamPath(`/servers/${serverId}/sites/${site.id}/domains/validate`), {
+            const res = await fetch(teamPath(`/servers/${serverId}/apps/${site.id}/domains/validate`), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -144,7 +144,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
     }
 
     function submitAddDomain() {
-        addForm.post(teamPath(`/servers/${serverId}/sites/${site.id}/domains`), {
+        addForm.post(teamPath(`/servers/${serverId}/apps/${site.id}/domains`), {
             preserveScroll: true,
             onSuccess: () => {
                 setSheetOpen(false);
@@ -326,7 +326,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                 variant="destructive"
                 onConfirm={() => {
                     if (!domainToDelete) return;
-                    router.delete(teamPath(`/servers/${serverId}/sites/${site.id}/domains/${domainToDelete.ulid}`), {
+                    router.delete(teamPath(`/servers/${serverId}/apps/${site.id}/domains/${domainToDelete.ulid}`), {
                         onFinish: () => setDomainToDelete(null),
                     });
                 }}
@@ -384,7 +384,7 @@ function DomainRow({
 
     function handleVerify() {
         setVerifying(true);
-        router.post(teamPath(`/servers/${serverId}/sites/${siteId}/domains/${domain.ulid}/verify`), {}, { preserveScroll: true });
+        router.post(teamPath(`/servers/${serverId}/apps/${siteId}/domains/${domain.ulid}/verify`), {}, { preserveScroll: true });
     }
 
     return (
@@ -526,7 +526,7 @@ function DomainRow({
                         {canManage && domain.type === 'custom' && domain.is_verified && (
                             <DropdownMenuItem
                                 onClick={() =>
-                                    router.post(teamPath(`/servers/${serverId}/sites/${siteId}/domains/${domain.ulid}/ssl/renew`))
+                                    router.post(teamPath(`/servers/${serverId}/apps/${siteId}/domains/${domain.ulid}/ssl/renew`))
                                 }
                             >
                                 <LockIcon className="size-4" /> Renew SSL
@@ -535,7 +535,7 @@ function DomainRow({
                         {canManage && !domain.is_primary && domain.is_enabled && (
                             <DropdownMenuItem
                                 onClick={() =>
-                                    router.post(teamPath(`/servers/${serverId}/sites/${siteId}/domains/${domain.ulid}/primary`))
+                                    router.post(teamPath(`/servers/${serverId}/apps/${siteId}/domains/${domain.ulid}/primary`))
                                 }
                             >
                                 Set as primary
@@ -544,7 +544,7 @@ function DomainRow({
                         {canManage && (
                             <DropdownMenuItem
                                 onClick={() =>
-                                    router.patch(teamPath(`/servers/${serverId}/sites/${siteId}/domains/${domain.ulid}`), {
+                                    router.patch(teamPath(`/servers/${serverId}/apps/${siteId}/domains/${domain.ulid}`), {
                                         is_enabled: !domain.is_enabled,
                                     })
                                 }

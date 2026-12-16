@@ -612,7 +612,7 @@ function useSearchableItems(index: SearchIndex | null): SearchItem[] {
     for (const site of index.sites) {
         const serverName = serversById.get(site.server_id)?.name ?? '';
         const siteHref = teamPath(
-            `/servers/${site.server_id}/sites/${site.id}`,
+            `/servers/${site.server_id}/apps/${site.id}`,
         );
         const siteKeywords = [
             'sites',

@@ -61,11 +61,11 @@ export default function SiteLogsIndex({
         },
         {
             title: site.domain,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}`),
         },
         {
             title: 'Logs',
-            href: teamPath(`/servers/${serverId}/sites/${site.id}/logs`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}/logs`),
         },
     ];
 

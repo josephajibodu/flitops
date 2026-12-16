@@ -82,18 +82,18 @@ export default function SiteDeploymentsIndex({
         },
         {
             title: site.domain,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}`),
         },
         {
             title: 'Deployments',
-            href: teamPath(`/servers/${serverId}/sites/${site.id}/deployments`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}/deployments`),
         },
     ];
 
     const handleDeploy = () => {
         setIsDeploying(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${site.id}/deployments`),
+            teamPath(`/servers/${serverId}/apps/${site.id}/deployments`),
             {},
             {
                 onFinish: () => {
@@ -108,7 +108,7 @@ export default function SiteDeploymentsIndex({
         setIsRollingBack(true);
         router.post(
             teamPath(
-                `/servers/${serverId}/sites/${site.id}/deployments/${rollbackTarget.id}/rollback`,
+                `/servers/${serverId}/apps/${site.id}/deployments/${rollbackTarget.id}/rollback`,
             ),
             {},
             {
@@ -283,7 +283,7 @@ export default function SiteDeploymentsIndex({
                                                         >
                                                             <Link
                                                                 href={teamPath(
-                                                                    `/servers/${serverId}/sites/${site.id}/deployments/${deployment.id}`,
+                                                                    `/servers/${serverId}/apps/${site.id}/deployments/${deployment.id}`,
                                                                 )}
                                                             >
                                                                 View

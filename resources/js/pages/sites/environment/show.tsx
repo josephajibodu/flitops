@@ -74,7 +74,7 @@ export default function SiteEnvironmentShow({
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        form.put(teamPath(`/servers/${serverId}/sites/${site.id}/environment`));
+        form.put(teamPath(`/servers/${serverId}/apps/${site.id}/environment`));
     }
 
     const breadcrumbs: BreadcrumbItem[] = [
@@ -85,11 +85,11 @@ export default function SiteEnvironmentShow({
         },
         {
             title: site.domain,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}`),
         },
         {
             title: 'Environment',
-            href: teamPath(`/servers/${serverId}/sites/${site.id}/environment`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}/environment`),
         },
     ];
 

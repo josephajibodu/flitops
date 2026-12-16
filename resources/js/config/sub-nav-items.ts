@@ -27,7 +27,7 @@ export function getServerSubNavItems(
         },
         {
             title: 'Sites',
-            href: `${base}/sites`,
+            href: `${base}/apps`,
             keywords: ['websites', 'apps', 'new site'],
         },
         {
@@ -100,7 +100,7 @@ export function getSiteSubNavItems(
     serverId: number | string,
     siteId: number | string,
 ): SubNavItem[] {
-    const base = `/${teamSlug}/servers/${serverId}/sites/${siteId}`;
+    const base = `/${teamSlug}/servers/${serverId}/apps/${siteId}`;
     return [
         {
             title: 'Overview',

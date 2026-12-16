@@ -82,7 +82,7 @@ export default function SiteDatabaseShow({
     const schedule = scheduleProp?.data ?? null;
     const database = databaseConnection?.database ?? null;
 
-    const sitePath = `/servers/${server.id}/sites/${site.id}`;
+    const sitePath = `/servers/${server.id}/apps/${site.id}`;
     const databasePath = database
         ? `/servers/${database.server_id}/databases/${database.id}`
         : sitePath;

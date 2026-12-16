@@ -33,8 +33,8 @@ export default function SiteProcessesIndex({
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: teamPath('/servers') },
         { title: server.name, href: teamPath(`/servers/${server.id}`) },
-        { title: site.domain, href: teamPath(`/servers/${server.id}/sites/${site.id}`) },
-        { title: 'Processes', href: teamPath(`/servers/${server.id}/sites/${site.id}/processes`) },
+        { title: site.domain, href: teamPath(`/servers/${server.id}/apps/${site.id}`) },
+        { title: 'Processes', href: teamPath(`/servers/${server.id}/apps/${site.id}/processes`) },
     ];
 
     return (

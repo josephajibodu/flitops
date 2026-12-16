@@ -42,7 +42,7 @@ dataset('processes', [
 describe('developer', function () {
     it('cannot change what a site that is not isolated runs', function (string $method, string $path, array $payload) {
         $this->actingAs($this->developer)
-            ->{$method}("{$this->serverPath}/sites/{$this->site->id}{$path}", $payload)
+            ->{$method}("{$this->serverPath}/apps/{$this->site->id}{$path}", $payload)
             ->assertForbidden();
 
         Queue::assertNothingPushed();
@@ -50,7 +50,7 @@ describe('developer', function () {
 
     it('cannot change where a site that is not isolated gets its code', function (array $payload) {
         $this->actingAs($this->developer)
-            ->put("{$this->serverPath}/sites/{$this->site->id}", $payload)
+            ->put("{$this->serverPath}/apps/{$this->site->id}", $payload)
             ->assertForbidden();
 
         expect($this->site->fresh())
@@ -63,14 +63,14 @@ describe('developer', function () {
 
     it('can change what an isolated site runs', function (string $method, string $path, array $payload) {
         $this->actingAs($this->developer)
-            ->{$method}("{$this->serverPath}/sites/{$this->isolatedSite->id}{$path}", $payload)
+            ->{$method}("{$this->serverPath}/apps/{$this->isolatedSite->id}{$path}", $payload)
             ->assertRedirect()
             ->assertSessionHasNoErrors();
     })->with('ways to choose what a site runs');
 
     it('can still change settings that do not choose what a site that is not isolated runs', function () {
         $this->actingAs($this->developer)
-            ->put("{$this->serverPath}/sites/{$this->site->id}", ['directory' => '/public_html'])
+            ->put("{$this->serverPath}/apps/{$this->site->id}", ['directory' => '/public_html'])
             ->assertRedirect();
 
         expect($this->site->fresh()->directory)->toBe('/public_html');
@@ -78,7 +78,7 @@ describe('developer', function () {
 
     it('cannot create a site that is not isolated', function () {
         $this->actingAs($this->developer)
-            ->post("{$this->serverPath}/sites", [
+            ->post("{$this->serverPath}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'unisolated.com',
                 'isolated' => false,
@@ -90,7 +90,7 @@ describe('developer', function () {
 
     it('can create an isolated site', function () {
         $this->actingAs($this->developer)
-            ->post("{$this->serverPath}/sites", [
+            ->post("{$this->serverPath}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'isolated.com',
             ])
@@ -146,14 +146,14 @@ describe('developer', function () {
 describe('admin', function () {
     it('can change what a site that is not isolated runs', function (string $method, string $path, array $payload) {
         $this->actingAs($this->admin)
-            ->{$method}("{$this->serverPath}/sites/{$this->site->id}{$path}", $payload)
+            ->{$method}("{$this->serverPath}/apps/{$this->site->id}{$path}", $payload)
             ->assertRedirect()
             ->assertSessionHasNoErrors();
     })->with('ways to choose what a site runs');
 
     it('can create a site that is not isolated', function () {
         $this->actingAs($this->admin)
-            ->post("{$this->serverPath}/sites", [
+            ->post("{$this->serverPath}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'unisolated.com',
                 'isolated' => false,

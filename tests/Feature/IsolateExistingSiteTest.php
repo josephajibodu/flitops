@@ -346,7 +346,7 @@ it('queues the conversion from the site page and marks the site as isolating', f
     Queue::fake();
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/isolate")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/isolate")
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
@@ -360,7 +360,7 @@ it('lets members who manage sites isolate one, and nobody else', function (TeamR
     $member = User::factory()->memberOf($this->team, $role)->create();
 
     $response = $this->actingAs($member)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/isolate");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/isolate");
 
     $allowed ? $response->assertRedirect() : $response->assertForbidden();
 })->with([
@@ -375,7 +375,7 @@ it('refuses to start a conversion the site is not ready for', function (Closure 
     $setUp($this->site);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/isolate")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/isolate")
         ->assertSessionHasErrors(['isolate' => $message]);
 
     Queue::assertNotPushed(IsolateSiteJob::class);
@@ -390,7 +390,7 @@ it('refuses to deploy while the site is being isolated', function () {
     $this->site->update(['status' => SiteStatus::Isolating]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments")
         ->assertSessionHas('error', 'This site is being moved to its own user. Deploy again once that finishes.');
 
     expect($this->site->deployments()->count())->toBe(0);

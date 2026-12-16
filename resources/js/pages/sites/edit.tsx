@@ -90,7 +90,7 @@ export default function SitesEdit({
     const can = usePermission();
     const serverData = server.data;
     const siteData = site.data;
-    const sitePath = teamPath(`/servers/${serverData.id}/sites/${siteData.id}`);
+    const sitePath = teamPath(`/servers/${serverData.id}/apps/${siteData.id}`);
     const canDeploy = can('deploy');
 
     const accounts = sourceControlAccounts.data;

@@ -125,7 +125,7 @@ export default function SiteCommandsIndex({
     const isLogsRunFinished = Boolean(logsRun?.finished_at);
     const logsOutputUrl = logsRunId
         ? teamPath(
-              `/servers/${serverId}/sites/${siteId}/command-runs/${logsRunId}`,
+              `/servers/${serverId}/apps/${siteId}/command-runs/${logsRunId}`,
           )
         : null;
 
@@ -180,11 +180,11 @@ export default function SiteCommandsIndex({
         },
         {
             title: site?.domain ?? 'Site',
-            href: teamPath(`/servers/${serverId}/sites/${siteId}`),
+            href: teamPath(`/servers/${serverId}/apps/${siteId}`),
         },
         {
             title: 'Commands',
-            href: teamPath(`/servers/${serverId}/sites/${siteId}/command-runs`),
+            href: teamPath(`/servers/${serverId}/apps/${siteId}/command-runs`),
         },
     ];
 
@@ -203,7 +203,7 @@ export default function SiteCommandsIndex({
         if (!serverId || !siteId) return;
         setIsSubmitting(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${siteId}/command-runs`),
+            teamPath(`/servers/${serverId}/apps/${siteId}/command-runs`),
             { command },
             {
                 preserveScroll: true,

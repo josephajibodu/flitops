@@ -36,7 +36,7 @@ it('renders the nginx index page with files and history', function () {
     SiteNginxHistory::factory()->forSite($this->site)->create();
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx");
 
     $response->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -55,7 +55,7 @@ it('refreshes the nginx files and history when the site broadcasts an nginx chan
     $listener = "private:site.{$this->site->id} site.nginx.updated";
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx");
 
     expect(liveProps($response))->toBe([
         'nginxFiles' => [$listener],
@@ -64,7 +64,7 @@ it('refreshes the nginx files and history when the site broadcasts an nginx chan
 });
 
 it('denies guest access to nginx index', function () {
-    $this->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx")
+    $this->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx")
         ->assertRedirect();
 });
 
@@ -72,7 +72,7 @@ it('denies access to another users site nginx page', function () {
     $other = User::factory()->create();
 
     $this->actingAs($other)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx")
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx")
         ->assertForbidden();
 });
 
@@ -80,7 +80,7 @@ it('creates a nginx file and dispatches apply job', function () {
     Queue::fake();
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx", [
             'domain_id' => $this->domain->id,
             'section' => 'server',
             'name' => 'security.conf',
@@ -104,7 +104,7 @@ it('rejects a duplicate path on create', function () {
     SiteNginxFile::factory()->forDomain($this->domain)->inSection(NginxFileSection::Server, 'security.conf')->create();
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx", [
             'domain_id' => $this->domain->id,
             'section' => 'server',
             'name' => 'security.conf',
@@ -116,7 +116,7 @@ it('rejects a duplicate path on create', function () {
 
 it('validates that the filename ends in .conf', function () {
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx", [
             'domain_id' => $this->domain->id,
             'section' => 'server',
             'name' => 'badname',
@@ -134,7 +134,7 @@ it('updates a nginx file and dispatches apply job', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/{$file->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/{$file->id}", [
             'content' => "# new content\n",
         ]);
 
@@ -154,7 +154,7 @@ it('renames a nginx file and dispatches apply job', function () {
     $file = SiteNginxFile::factory()->forDomain($this->domain)->inSection(NginxFileSection::Server, 'security.conf')->create();
 
     $response = $this->actingAs($this->user)
-        ->patch("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/{$file->id}/rename", [
+        ->patch("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/{$file->id}/rename", [
             'name' => 'headers.conf',
         ]);
 
@@ -175,7 +175,7 @@ it('deletes a nginx file and dispatches delete job', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->delete("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/{$file->id}");
+        ->delete("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/{$file->id}");
 
     $response->assertRedirect()->assertSessionHas('success');
 
@@ -201,7 +201,7 @@ it('restores a previous version', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx-history/{$history->id}/restore");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx-history/{$history->id}/restore");
 
     $response->assertRedirect()->assertSessionHas('success');
 
@@ -218,7 +218,7 @@ it('returns history content via json endpoint', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->getJson("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx-history/{$history->id}");
+        ->getJson("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx-history/{$history->id}");
 
     $response->assertOk()
         ->assertJson(['old_content' => '# old', 'new_content' => '# new']);
@@ -229,7 +229,7 @@ it('does not show another site\'s nginx history through this site\'s address', f
     $history = SiteNginxHistory::factory()->forSite($otherSite)->create();
 
     $this->actingAs($this->user)
-        ->getJson("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx-history/{$history->id}")
+        ->getJson("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx-history/{$history->id}")
         ->assertNotFound();
 });
 
@@ -237,7 +237,7 @@ it('redirects with error when server is not ready on store', function () {
     $this->server->update(['connection_status' => ConnectionStatus::Failed]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx", [
             'domain_id' => $this->domain->id,
             'section' => 'server',
             'name' => 'test.conf',
@@ -251,7 +251,7 @@ it('rejects creating a main-section file', function () {
     Queue::fake();
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx", [
             'domain_id' => $this->domain->id,
             'section' => 'main',
             'name' => 'example.conf',
@@ -268,7 +268,7 @@ it('rejects renaming a main-section file', function () {
     $file = SiteNginxFile::factory()->forDomain($this->domain)->inSection(NginxFileSection::Main, 'site.conf')->create();
 
     $response = $this->actingAs($this->user)
-        ->patch("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/{$file->id}/rename", [
+        ->patch("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/{$file->id}/rename", [
             'name' => 'renamed.conf',
         ]);
 
@@ -282,7 +282,7 @@ it('rejects deleting a main-section file', function () {
     $file = SiteNginxFile::factory()->forDomain($this->domain)->inSection(NginxFileSection::Main, 'site.conf')->create();
 
     $response = $this->actingAs($this->user)
-        ->delete("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/{$file->id}");
+        ->delete("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/{$file->id}");
 
     $response->assertRedirect()->assertSessionHas('error');
     $this->assertDatabaseHas('site_nginx_files', ['id' => $file->id]);
@@ -293,7 +293,7 @@ it('dispatches sync job on refresh', function () {
     Queue::fake();
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/refresh");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/refresh");
 
     $response->assertRedirect()->assertSessionHas('success');
     Queue::assertPushed(SyncSiteNginxFilesJob::class);
@@ -305,7 +305,7 @@ it('blocks refresh when server is not ready', function () {
     $this->server->update(['connection_status' => ConnectionStatus::Failed]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/refresh")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/refresh")
         ->assertRedirect()->assertSessionHas('error');
 
     Queue::assertNothingPushed();
@@ -319,7 +319,7 @@ it('rejects saving over the main configuration', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/{$file->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/{$file->id}", [
             'content' => "# hand edit\n",
         ]);
 
@@ -339,7 +339,7 @@ it('does not restore a version of a file that has been deleted', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx-history/{$history->id}/restore");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx-history/{$history->id}/restore");
 
     $response->assertRedirect()->assertSessionHas('error');
     $this->assertDatabaseMissing('site_nginx_files', ['site_id' => $this->site->id, 'path' => 'server/security.conf']);
@@ -354,7 +354,7 @@ it('allows renaming to a name another domain of the site already uses', function
     $file = SiteNginxFile::factory()->forDomain($this->domain)->inSection(NginxFileSection::Server, 'security.conf')->create();
 
     $this->actingAs($this->user)
-        ->patch("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx/{$file->id}/rename", ['name' => 'headers.conf'])
+        ->patch("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx/{$file->id}/rename", ['name' => 'headers.conf'])
         ->assertSessionHasNoErrors();
 
     expect($file->fresh()->path)->toBe('server/headers.conf');
@@ -364,7 +364,7 @@ it('offers the same sections on Nginx and Caddy', function (string $webServer) {
     $this->server->update(['web_server' => $webServer]);
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx");
 
     $response->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -376,7 +376,7 @@ it('refuses a section that does not exist', function () {
     Queue::fake();
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx", [
             'domain_id' => $this->domain->id,
             'section' => 'before',
             'name' => 'redirect.conf',
@@ -402,7 +402,7 @@ it('refuses a Developer who writes web server config, even on an isolated site',
         'new_content' => "fastcgi_pass unix:/run/php/php8.4-fpm-artisan.sock;\n",
     ]);
 
-    $response = $write($this->actingAs($developer), "/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", $file, $history);
+    $response = $write($this->actingAs($developer), "/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", $file, $history);
 
     $response->assertForbidden();
     expect($site->nginxFiles()->pluck('content', 'path')->all())->toBe(['server/security.conf' => "# safe\n"]);
@@ -430,7 +430,7 @@ it('lets an Admin write web server config', function () {
     $admin = User::factory()->adminOf($this->team)->create();
 
     $response = $this->actingAs($admin)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/nginx", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/nginx", [
             'domain_id' => $this->domain->id,
             'section' => 'server',
             'name' => 'security.conf',

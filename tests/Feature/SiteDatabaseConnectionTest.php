@@ -50,7 +50,7 @@ describe('StoreSiteRequest validation', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'example.com',
                 'directory' => '/public',
@@ -84,7 +84,7 @@ describe('StoreSiteRequest validation', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'example.com',
                 'directory' => '/public',
@@ -102,7 +102,7 @@ describe('StoreSiteRequest validation', function () {
         Queue::fake();
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'no-db.com',
                 'directory' => '/public',
@@ -130,7 +130,7 @@ describe('StoreSiteRequest uniqueness validation', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'site_name' => 'taken-app',
                 'directory' => '/public',
@@ -151,7 +151,7 @@ describe('StoreSiteRequest uniqueness validation', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'already-used.example.com',
                 'directory' => '/public',
@@ -180,7 +180,7 @@ describe('CreateSiteAction', function () {
         ]);
 
         $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'with-db.com',
                 'directory' => '/public',
@@ -223,7 +223,7 @@ describe('SiteController::create', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/create");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/create");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -239,7 +239,7 @@ describe('SiteController::create', function () {
         ]);
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/create")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/create")
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('databaseUsernames', ['app_user'])
@@ -552,7 +552,7 @@ describe('databases on a connected server', function () {
         $database = ServerDatabase::factory()->create(['server_id' => $this->databaseServer->id, 'status' => DatabaseStatus::Ready]);
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'example.com',
                 'directory' => '/public',
@@ -572,7 +572,7 @@ describe('databases on a connected server', function () {
         $database = ServerDatabase::factory()->create(['server_id' => $this->databaseServer->id, 'status' => DatabaseStatus::Ready]);
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'example.com',
                 'directory' => '/public',

@@ -47,7 +47,7 @@ it('shows site processes index scoped to this site only', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/processes");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/processes");
 
     $response->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -64,7 +64,7 @@ it('refreshes the site workers and cron jobs when its server broadcasts a proces
     $listener = "private:server.{$this->server->id} server.processes.updated";
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/processes");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/processes");
 
     expect(liveProps($response))->toBe([
         'workers' => [$listener],
@@ -78,13 +78,13 @@ it('returns 404 when the site does not belong to the server in the URL', functio
     ]);
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$otherServer->id}/sites/{$this->site->id}/processes");
+        ->get("/{$this->team->slug}/servers/{$otherServer->id}/apps/{$this->site->id}/processes");
 
     $response->assertNotFound();
 });
 
 it('denies guest access to site processes index', function () {
-    $response = $this->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/processes");
+    $response = $this->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/processes");
 
     $response->assertRedirect();
 });
@@ -93,7 +93,7 @@ it('denies access to site processes for a non-member', function () {
     $otherUser = User::factory()->create();
 
     $response = $this->actingAs($otherUser)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/processes");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/processes");
 
     $response->assertForbidden();
 });

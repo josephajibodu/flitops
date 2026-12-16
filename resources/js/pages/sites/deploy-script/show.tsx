@@ -40,7 +40,7 @@ export default function SiteDeployScriptShow({
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         form.put(
-            teamPath(`/servers/${serverId}/sites/${site.id}/deploy-script`),
+            teamPath(`/servers/${serverId}/apps/${site.id}/deploy-script`),
         );
     }
 
@@ -52,12 +52,12 @@ export default function SiteDeployScriptShow({
         },
         {
             title: site.domain,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}`),
         },
         {
             title: 'Deploy Script',
             href: teamPath(
-                `/servers/${serverId}/sites/${site.id}/deploy-script`,
+                `/servers/${serverId}/apps/${site.id}/deploy-script`,
             ),
         },
     ];

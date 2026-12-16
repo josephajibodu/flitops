@@ -41,7 +41,7 @@ it('edit page uses server installed PHP versions instead of hardcoded list', fun
     $site = Site::factory()->forServer($this->server)->create();
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/edit");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/edit");
 
     $response->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -59,7 +59,7 @@ it('dispatches SyncSiteNginxJob when php_version changes and server is ready', f
     $site = Site::factory()->forServer($this->server)->create(['php_version' => '8.3']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'php_version' => '8.2',
         ]);
 
@@ -76,7 +76,7 @@ it('does not dispatch SyncSiteNginxJob when php_version is unchanged', function 
     $site = Site::factory()->forServer($this->server)->create(['php_version' => '8.3']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'php_version' => '8.3',
         ]);
 
@@ -93,7 +93,7 @@ it('does not dispatch SyncSiteNginxJob when server is not ready', function () {
     $site = Site::factory()->forServer($this->server)->create(['php_version' => '8.3']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'php_version' => '8.2',
         ]);
 
@@ -105,7 +105,7 @@ it('rejects php_version not installed on the server', function () {
     $site = Site::factory()->forServer($this->server)->create(['php_version' => '8.3']);
 
     $response = $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'php_version' => '8.1',
         ]);
 
@@ -119,7 +119,7 @@ it('checks a new site against the server in the address, not a server sent in th
     $otherServer->createService(ServiceType::Php, '8.4', true);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $otherServer->id,
             'domain' => 'example.com',
             'php_version' => '8.4',
@@ -136,7 +136,7 @@ it('shows site create page with source control accounts but without prefetched r
         ->create();
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/create");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/create");
 
     $response->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -164,7 +164,7 @@ it('shows site create page with source control accounts but without prefetched r
 
 it('reports a free subdomain as available when the hostname is unused', function () {
     $response = $this->actingAs($this->user)
-        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/sites/check-site-name", [
+        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/apps/check-app-name", [
             'site_name' => 'brand-new-app',
         ]);
 
@@ -179,7 +179,7 @@ it('reports a free subdomain as taken when the hostname is already in use', func
     ]);
 
     $response = $this->actingAs($this->user)
-        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/sites/check-site-name", [
+        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/apps/check-app-name", [
             'site_name' => 'taken-app',
         ]);
 
@@ -189,7 +189,7 @@ it('reports a free subdomain as taken when the hostname is already in use', func
 
 it('rejects an invalid free subdomain name', function () {
     $response = $this->actingAs($this->user)
-        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/sites/check-site-name", [
+        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/apps/check-app-name", [
             'site_name' => 'not valid!',
         ]);
 
@@ -205,7 +205,7 @@ it('regenerates the main nginx config when the web directory changes', function 
     $snippet = SiteNginxFile::factory()->forSite($site)->create(['section' => NginxFileSection::Server]);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", ['directory' => '/web'])
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", ['directory' => '/web'])
         ->assertRedirect();
 
     expect($site->fresh()->directory)->toBe('/web')
@@ -220,7 +220,7 @@ it('regenerates the main config when the single-page app setting changes', funct
     $site = Site::factory()->forServer($this->server)->create(['project_type' => ProjectType::StaticHtml, 'directory' => '/']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", ['single_page_app' => true])
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", ['single_page_app' => true])
         ->assertRedirect();
 
     expect($site->fresh()->single_page_app)->toBeTrue();
@@ -231,7 +231,7 @@ it('creates a static site served as a single-page app', function () {
     Queue::fake();
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'app.example.com',
             'directory' => '/',
@@ -249,7 +249,7 @@ it('creates a React site as a static site that builds on every deploy', function
     Queue::fake([CreateSiteJob::class]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'react.example.com',
             'directory' => '/dist',
@@ -274,7 +274,7 @@ it('remembers a site created by project type alone as that project type\'s frame
     Queue::fake([CreateSiteJob::class]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'blog.example.com',
             'project_type' => ProjectType::WordPress->value,
@@ -287,7 +287,7 @@ it('remembers a site created by project type alone as that project type\'s frame
 
 it('rejects a framework it does not know', function () {
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'django.example.com',
             'framework' => 'django',
@@ -301,7 +301,7 @@ it('creates a site for the app in one folder of its repository', function () {
     Queue::fake([CreateSiteJob::class]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'api.example.com',
             'repository' => 'acme/shop',
@@ -318,7 +318,7 @@ it('creates a site for the app in one folder of its repository', function () {
 
 it('rejects an app folder that is not one folder at the top of the repository', function (string $appDirectory) {
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'nested.example.com',
             'app_directory' => $appDirectory,
@@ -334,7 +334,7 @@ it('accepts a web directory inside a dot folder', function () {
     Queue::fake([CreateSiteJob::class]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
             'server_id' => $this->server->id,
             'domain' => 'docs.example.com',
             'directory' => '/docs/.vitepress/dist',
@@ -348,7 +348,7 @@ it('accepts a web directory inside a dot folder', function () {
 
 it('rejects a web directory that climbs out of the site with ..', function (string $method, string $directory) {
     $site = Site::factory()->forServer($this->server)->create(['directory' => '/public']);
-    $sites = "/{$this->team->slug}/servers/{$this->server->id}/sites";
+    $sites = "/{$this->team->slug}/servers/{$this->server->id}/apps";
 
     $response = $method === 'post'
         ? $this->actingAs($this->user)->post($sites, ['server_id' => $this->server->id, 'domain' => 'climb.example.com', 'directory' => $directory])
@@ -391,7 +391,7 @@ it('moves an isolated site to its new PHP pool with a regenerated config', funct
     $site = Site::factory()->forServer($this->server)->isolated()->create(['php_version' => '8.3']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", ['php_version' => '8.4']);
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", ['php_version' => '8.4']);
 
     Queue::assertPushed(MoveSitePhpPoolJob::class, fn ($job) => $job->previousPhpVersion === '8.3');
     Queue::assertNotPushed(SyncSiteNginxJob::class);
@@ -402,7 +402,7 @@ it('ignores domain and project type changes sent to the update endpoint', functi
     $domain = $site->domain;
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'domain' => 'other.example.com',
             'project_type' => ProjectType::StaticHtml->value,
         ]);
@@ -419,7 +419,7 @@ it('adds a GitHub webhook when deploy on push is turned on', function () {
     $site = Site::factory()->forServer($this->server)->forSourceControlAccount($account)->create(['repository' => 'acme/app']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", ['auto_deploy' => true])
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", ['auto_deploy' => true])
         ->assertSessionHasNoErrors();
 
     expect($site->fresh())
@@ -437,7 +437,7 @@ it('keeps deploy on push off when GitHub refuses the webhook', function () {
     $site = Site::factory()->forServer($this->server)->forSourceControlAccount($account)->create(['repository' => 'acme/app']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", ['auto_deploy' => true])
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", ['auto_deploy' => true])
         ->assertSessionHasErrors('auto_deploy');
 
     expect($site->fresh())
@@ -456,7 +456,7 @@ it('removes the GitHub webhook when deploy on push is turned off', function () {
     ]);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", ['auto_deploy' => false]);
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", ['auto_deploy' => false]);
 
     expect($site->fresh())
         ->auto_deploy->toBeFalse()
@@ -470,7 +470,7 @@ it('refuses deploy on push for a site without a connected repository', function 
     $site = Site::factory()->forServer($this->server)->create(['source_control_account_id' => null]);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", ['auto_deploy' => true])
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", ['auto_deploy' => true])
         ->assertSessionHasErrors('auto_deploy');
 
     expect($site->fresh()->auto_deploy)->toBeFalse();
@@ -488,7 +488,7 @@ it('switches a site to another repository and adds the server key to the new acc
     $site = Site::factory()->forServer($this->server)->forSourceControlAccount($github)->create(['repository' => 'acme/old']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'source_control_account_id' => $gitlab->id,
             'repository' => 'acme/web/new',
             'branch' => 'develop',
@@ -517,7 +517,7 @@ it('moves the deploy on push webhook to the new repository', function () {
     ]);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'source_control_account_id' => $account->id,
             'repository' => 'acme/new',
             'auto_deploy' => true,
@@ -535,7 +535,7 @@ it('removes a site\'s repository', function () {
     $site = Site::factory()->forServer($this->server)->forSourceControlAccount($account)->create(['repository' => 'acme/old']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'source_control_account_id' => null,
             'repository' => null,
         ])
@@ -555,7 +555,7 @@ it('keeps a site on a teammate\'s account, but refuses a teammate\'s other accou
     $site = Site::factory()->forServer($this->server)->forSourceControlAccount($teammateAccount)->create(['repository' => 'acme/app']);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'source_control_account_id' => $teammateAccount->id,
             'repository' => 'acme/app',
             'branch' => 'release',
@@ -563,7 +563,7 @@ it('keeps a site on a teammate\'s account, but refuses a teammate\'s other accou
         ->assertSessionHasNoErrors();
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'source_control_account_id' => $otherTeammateAccount->id,
             'repository' => 'acme/other',
         ])
@@ -578,7 +578,7 @@ it('needs an account to set a repository', function () {
     $site = Site::factory()->forServer($this->server)->create(['source_control_account_id' => null, 'repository' => null]);
 
     $this->actingAs($this->user)
-        ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}", [
+        ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}", [
             'source_control_account_id' => null,
             'repository' => 'acme/app',
         ])

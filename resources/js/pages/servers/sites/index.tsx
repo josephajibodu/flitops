@@ -84,7 +84,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
         setSiteToDelete(null);
         setDeletingIds((prev) => [...prev, id]);
 
-        router.delete(teamPath(`/servers/${server.id}/sites/${id}`), {
+        router.delete(teamPath(`/servers/${server.id}/apps/${id}`), {
             preserveScroll: true,
             onSuccess: () =>
                 setDeletingIds((prev) => prev.filter((x) => x !== id)),
@@ -96,7 +96,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: teamPath('/servers') },
         { title: server.name, href: teamPath(`/servers/${server.id}`) },
-        { title: 'Sites', href: teamPath(`/servers/${server.id}/sites`) },
+        { title: 'Sites', href: teamPath(`/servers/${server.id}/apps`) },
     ];
 
     const { prevUrl, nextUrl } = getPaginationUrls(sites.links);
@@ -115,7 +115,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                             <Button asChild>
                                 <Link
                                     href={teamPath(
-                                        `/servers/${server.id}/sites/create`,
+                                        `/servers/${server.id}/apps/create`,
                                     )}
                                 >
                                     <PlusIcon className="h-4 w-4" />
@@ -145,7 +145,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                                 <Button asChild>
                                     <Link
                                         href={teamPath(
-                                            `/servers/${server.id}/sites/create`,
+                                            `/servers/${server.id}/apps/create`,
                                         )}
                                     >
                                         <PlusIcon className="h-4 w-4" />
@@ -207,7 +207,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                                                     <TableCell>
                                                         <Link
                                                             href={teamPath(
-                                                                `/servers/${server.id}/sites/${site.id}`,
+                                                                `/servers/${server.id}/apps/${site.id}`,
                                                             )}
                                                             className="font-medium hover:underline"
                                                         >
@@ -269,7 +269,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                                                                     >
                                                                         <Link
                                                                             href={teamPath(
-                                                                                `/servers/${server.id}/sites/${site.id}`,
+                                                                                `/servers/${server.id}/apps/${site.id}`,
                                                                             )}
                                                                         >
                                                                             View

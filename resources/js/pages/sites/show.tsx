@@ -146,7 +146,7 @@ export default function SitesShow({
         },
         {
             title: siteData.domain,
-            href: teamPath(`/servers/${serverId}/sites/${siteData.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${siteData.id}`),
         },
     ];
 
@@ -163,7 +163,7 @@ export default function SitesShow({
 
     const confirmDelete = () => {
         setIsDeleting(true);
-        router.delete(teamPath(`/servers/${serverId}/sites/${siteData.id}`), {
+        router.delete(teamPath(`/servers/${serverId}/apps/${siteData.id}`), {
             onFinish: () => {
                 setIsDeleting(false);
                 setDeleteDialogOpen(false);
@@ -174,7 +174,7 @@ export default function SitesShow({
     const confirmIsolate = () => {
         setIsIsolating(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${siteData.id}/isolate`),
+            teamPath(`/servers/${serverId}/apps/${siteData.id}/isolate`),
             {},
             {
                 preserveScroll: true,
@@ -199,7 +199,7 @@ export default function SitesShow({
     const handleDeploy = () => {
         setIsDeploying(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${siteData.id}/deployments`),
+            teamPath(`/servers/${serverId}/apps/${siteData.id}/deployments`),
             {},
             {
                 preserveScroll: true,
@@ -447,7 +447,7 @@ export default function SitesShow({
                                         <DropdownMenuItem asChild>
                                             <Link
                                                 href={teamPath(
-                                                    `/servers/${serverId}/sites/${siteData.id}/edit`,
+                                                    `/servers/${serverId}/apps/${siteData.id}/edit`,
                                                 )}
                                             >
                                                 Edit Site
@@ -499,7 +499,7 @@ export default function SitesShow({
                                     ))}
                                     <Link
                                         href={teamPath(
-                                            `/servers/${serverId}/sites/${siteData.id}/domains`,
+                                            `/servers/${serverId}/apps/${siteData.id}/domains`,
                                         )}
                                         className="text-muted-foreground hover:text-foreground"
                                     >
@@ -654,7 +654,7 @@ export default function SitesShow({
                                         ) : (
                                             <Link
                                                 href={teamPath(
-                                                    `/servers/${serverId}/sites/${siteData.id}/database`,
+                                                    `/servers/${serverId}/apps/${siteData.id}/database`,
                                                 )}
                                                 className="text-link hover:underline"
                                             >
@@ -666,7 +666,7 @@ export default function SitesShow({
                                     {databaseConnection ? (
                                         <Link
                                             href={teamPath(
-                                                `/servers/${serverId}/sites/${siteData.id}/database`,
+                                                `/servers/${serverId}/apps/${siteData.id}/database`,
                                             )}
                                             className="font-mono text-link hover:underline"
                                         >
@@ -739,7 +739,7 @@ export default function SitesShow({
                                         >
                                             <Link
                                                 href={teamPath(
-                                                    `/servers/${serverId}/sites/${siteData.id}/deployments`,
+                                                    `/servers/${serverId}/apps/${siteData.id}/deployments`,
                                                 )}
                                             >
                                                 View all
@@ -763,7 +763,7 @@ export default function SitesShow({
                                             >
                                                 <Link
                                                     href={teamPath(
-                                                        `/servers/${serverId}/sites/${siteData.id}/deployments`,
+                                                        `/servers/${serverId}/apps/${siteData.id}/deployments`,
                                                     )}
                                                 >
                                                     Go to Deployments
@@ -796,7 +796,7 @@ export default function SitesShow({
                                                     <TableCell className="font-mono">
                                                         <Link
                                                             href={teamPath(
-                                                                `/servers/${serverId}/sites/${siteData.id}/deployments/${d.id}`,
+                                                                `/servers/${serverId}/apps/${siteData.id}/deployments/${d.id}`,
                                                             )}
                                                             className="hover:underline"
                                                         >

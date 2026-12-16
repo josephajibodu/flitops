@@ -263,7 +263,7 @@ export default function SitesCreate({
         { title: serverData.name, href: teamPath(`/servers/${serverData.id}`) },
         {
             title: 'New Site',
-            href: teamPath(`/servers/${serverData.id}/sites/create`),
+            href: teamPath(`/servers/${serverData.id}/apps/create`),
         },
     ];
 
@@ -472,7 +472,7 @@ export default function SitesCreate({
             const { ok, data } = await requestJson<{
                 available: boolean;
                 errors: { site_name?: string[] };
-            }>(teamPath(`/servers/${serverData.id}/sites/check-site-name`), {
+            }>(teamPath(`/servers/${serverData.id}/apps/check-app-name`), {
                 method: 'POST',
                 body: { site_name: siteName },
             });
@@ -713,7 +713,7 @@ export default function SitesCreate({
             site_name: domainMode === 'free' ? data.site_name : '',
         }));
 
-        form.post(teamPath(`/servers/${serverData.id}/sites`));
+        form.post(teamPath(`/servers/${serverData.id}/apps`));
     }
 
     const selectedFramework = frameworks.find(

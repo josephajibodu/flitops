@@ -281,7 +281,7 @@ export default function ServersShow({
                                                 >
                                                     <Link
                                                         href={teamPath(
-                                                            `/servers/${data.id}/sites/create`,
+                                                            `/servers/${data.id}/apps/create`,
                                                         )}
                                                     >
                                                         <PlusIcon className="h-4 w-4" />
@@ -307,7 +307,7 @@ export default function ServersShow({
                                                         >
                                                             <Link
                                                                 href={teamPath(
-                                                                    `/servers/${data.id}/sites/create`,
+                                                                    `/servers/${data.id}/apps/create`,
                                                                 )}
                                                             >
                                                                 <PlusIcon className="h-4 w-4" />
@@ -340,7 +340,7 @@ export default function ServersShow({
                                                             <TableCell>
                                                                 <Link
                                                                     href={teamPath(
-                                                                        `/servers/${data.id}/sites/${site.id}`,
+                                                                        `/servers/${data.id}/apps/${site.id}`,
                                                                     )}
                                                                     className="font-medium hover:underline"
                                                                 >
