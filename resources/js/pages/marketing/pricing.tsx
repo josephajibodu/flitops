@@ -109,15 +109,15 @@ export default function Pricing() {
             description={`Simple, flat pricing for flitops, starting with a ${trialDays}-day free trial. Unlimited servers on Pro and Team.`}
         >
             <PageHero
-                eyebrow="Pricing"
-                title="Flat pricing. Unlimited servers."
-                description={`One price for the platform, however large your fleet grows. You pay your cloud provider directly for the servers. ${trialNote(currency)}`}
+                lead="Simple prices."
+                point="Unlimited apps on every plan."
+                description={`You pay your cloud provider for the servers, and us one flat price for everything else. ${trialNote(currency)}`}
             >
-                <div className="mt-12">
+                <div className="mt-10 flex justify-center">
                     <div
                         role="radiogroup"
                         aria-label="Billing period"
-                        className="inline-flex rounded-full bg-secondary p-1 text-sm"
+                        className="inline-flex rounded-full bg-card p-1 text-sm shadow-card"
                     >
                         {(['monthly', 'yearly'] as const).map((period) => (
                             <button
@@ -129,7 +129,7 @@ export default function Pricing() {
                                 className={cn(
                                     'rounded-full px-4 py-1.5 font-medium capitalize transition-colors',
                                     billingPeriod === period
-                                        ? 'bg-background text-foreground shadow-button'
+                                        ? 'bg-foreground text-background'
                                         : 'text-muted-foreground hover:text-foreground',
                                 )}
                             >
@@ -146,7 +146,7 @@ export default function Pricing() {
             </PageHero>
 
             <section className="px-6 lg:px-8">
-                <div className="mx-auto grid max-w-7xl overflow-hidden rounded-2xl border border-border lg:grid-cols-3">
+                <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-3">
                     {plans.map((plan) => {
                         const price = plan.prices[currency][billingPeriod];
                         const isFeatured = plan.key === featuredPlan;
@@ -155,8 +155,8 @@ export default function Pricing() {
                             <div
                                 key={plan.name}
                                 className={cn(
-                                    'flex flex-col border-border p-8 not-last:border-b sm:p-10 lg:not-last:border-r lg:not-last:border-b-0',
-                                    isFeatured && 'bg-muted',
+                                    'flex flex-col rounded-3xl bg-card p-8 shadow-card sm:p-10',
+                                    isFeatured && 'ring-2 ring-foreground',
                                 )}
                             >
                                 <div className="flex items-center justify-between">
@@ -165,7 +165,7 @@ export default function Pricing() {
                                     </h2>
                                     {isFeatured && (
                                         <span className="rounded-full bg-foreground px-2.5 py-0.5 text-xs font-medium text-background">
-                                            Most popular
+                                            Recommended
                                         </span>
                                     )}
                                 </div>
@@ -174,7 +174,7 @@ export default function Pricing() {
                                 </p>
 
                                 <p className="mt-10 flex items-baseline gap-2">
-                                    <span className="text-6xl font-normal tracking-[-0.035em] tabular-nums">
+                                    <span className="text-6xl font-medium tracking-[-0.035em] tabular-nums">
                                         {formatPrice(price, currency)}
                                     </span>
                                     <span className="text-muted-foreground">
@@ -213,7 +213,7 @@ export default function Pricing() {
                     })}
                 </div>
 
-                <p className="mx-auto mt-8 max-w-7xl text-muted-foreground">
+                <p className="mx-auto mt-8 max-w-7xl text-center text-muted-foreground">
                     Running a large fleet or need an invoice and a contract?{' '}
                     <Link
                         href={contact()}
@@ -228,7 +228,7 @@ export default function Pricing() {
             <section className="px-6 pt-24 sm:pt-32 lg:px-8">
                 <div className="mx-auto max-w-7xl">
                     <SectionHeading title="Compare plans" />
-                    <div className="mt-12 overflow-x-auto">
+                    <div className="mt-12 overflow-x-auto rounded-3xl bg-card px-4 pb-4 shadow-card sm:px-8 sm:pb-6">
                         <table className="w-full min-w-[640px]">
                             <thead>
                                 <tr className="border-b border-border">

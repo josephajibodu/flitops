@@ -38,18 +38,15 @@ export default function Contact() {
             description="Get in touch with the flitops team."
         >
             <PageHero
-                eyebrow="Contact"
-                title="We’d love to hear from you"
+                lead="Questions, problems, ideas?"
+                point="Send us an email."
                 description="Real people read every message. We usually reply within one business day."
             />
 
-            <section className="px-6 pb-24 sm:pb-32 lg:px-8">
-                <ul className="mx-auto max-w-7xl border-t border-border">
+            <section className="px-3 sm:px-4">
+                <ul className="mx-auto max-w-7xl divide-y divide-border rounded-3xl bg-card px-7 shadow-card sm:px-12">
                     {channels.map((channel) => (
-                        <li
-                            key={channel.title}
-                            className="border-b border-border"
-                        >
+                        <li key={channel.title}>
                             <a
                                 href={`mailto:${contactEmail}?subject=${encodeURIComponent(channel.subject)}`}
                                 className="group grid gap-x-10 gap-y-2 py-8 lg:grid-cols-[1fr_1.4fr_auto] lg:items-center"
