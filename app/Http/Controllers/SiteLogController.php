@@ -25,7 +25,6 @@ class SiteLogController extends Controller
             'server' => new ServerResource($server),
             'site' => new SiteResource($site),
             'webServer' => $server->webServer()->label(),
-            'errorLogAvailable' => $errorLogReader->isAvailable($site),
             'errorLog' => Inertia::defer(function () use ($site, $errorLogReader): array {
                 try {
                     return ['lines' => $errorLogReader->recentLines($site, 100), 'failed' => false];

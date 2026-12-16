@@ -27,7 +27,7 @@ it('serves a Laravel site over HTTPS through PHP-FPM, following the current rele
 
     expect($config)
         ->toContain("myapp.com {\n\troot * /home/flitops/myapp.com/current/public")
-        ->toContain("\tphp_fastcgi unix//run/php/php8.4-fpm-flitops.sock {\n\t\tresolve_root_symlink\n\t}\n\tfile_server")
+        ->toContain("\tphp_fastcgi unix//run/php/php8.4-fpm-flitops.sock {\n\t\tresolve_root_symlink\n\t\tcapture_stderr\n\t}\n\tfile_server")
         ->toContain('Strict-Transport-Security "max-age=63072000"')
         ->toContain('respond @hidden 403')
         ->toContain("\timport {$domain->nginxSnippetsBasePath()}/server/*.conf\n}")

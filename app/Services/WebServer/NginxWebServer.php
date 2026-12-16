@@ -66,6 +66,20 @@ class NginxWebServer extends BaseWebServer
         return "/var/log/nginx/{$siteUlid}-error.log";
     }
 
+    public function recentErrorLogLines(SshConnection $connection, Site $site, int $lines): array
+    {
+        // The log belongs to root, so it's read with sudo. A site with no
+        // errors yet (or not resynced since per-site logs were added) has
+        // no file, which isn't a failure.
+        $escapedPath = escapeshellarg($this->errorLogPath($site->ulid));
+        $output = $connection->exec("if sudo test -f {$escapedPath}; then sudo tail -n {$lines} {$escapedPath}; fi", 15);
+
+        return array_values(array_filter(
+            explode("\n", rtrim($output, "\n")),
+            fn (string $line): bool => $line !== '',
+        ));
+    }
+
     public function certificateDirectory(int $siteId, int $domainId): string
     {
         return "/etc/nginx/ssl/domains/{$siteId}/{$domainId}";
