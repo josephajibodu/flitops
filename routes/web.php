@@ -45,6 +45,7 @@ use App\Http\Controllers\TeamMemberController;
 use App\Http\Controllers\TerminalGatewayController;
 use App\Http\Controllers\WorkerController;
 use App\Http\Middleware\VerifyTerminalGatewaySecret;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
@@ -153,6 +154,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
             // Redirect /{team}/apps → /{team}/servers
             Route::get('apps', fn ($team) => redirect()->route('servers.index', $team))
                 ->name('sites.redirect');
+
+            // Addresses from before sites were called apps: send old links and bookmarks to the /apps/ page
+            Route::get('sites', fn ($team) => redirect()->route('servers.index', $team, 301))
+                ->name('sites.legacy-redirect');
+            Route::get('servers/{server}/sites/{path?}', fn (Request $request) => redirect(
+                preg_replace('#/servers/([^/]+)/sites#', '/servers/$1/apps', $request->getRequestUri(), 1),
+                301,
+            ))
+                ->where('path', '.*')
+                ->name('servers.sites.legacy-redirect');
 
             // Provider Accounts
             Route::resource('provider-accounts', ProviderAccountController::class)
