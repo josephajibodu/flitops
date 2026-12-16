@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 
 import Scene from '@/components/marketing/scene';
 import { Button } from '@/components/ui/button';
+import { trialDays } from '@/config/plans';
 import { contact, register } from '@/routes';
 
 const steps = ['Connect your cloud', 'Provision a server', 'Push to deploy'];
@@ -26,7 +27,8 @@ export default function CallToAction() {
                     </h2>
                     <p className="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-white/80">
                         Connect a cloud account and ship your first app in the
-                        next ten minutes. No card required.
+                        next ten minutes. Try it free for {trialDays} days, no
+                        card required.
                     </p>
                     <div className="mt-10 flex flex-col gap-3 sm:flex-row">
                         <Button
@@ -34,7 +36,7 @@ export default function CallToAction() {
                             size="lg"
                             className="h-12 bg-white bg-none px-7 text-base text-neutral-950 shadow-none hover:bg-white/90"
                         >
-                            <Link href={register()}>Start for free</Link>
+                            <Link href={register()}>Start free trial</Link>
                         </Button>
                         <Button
                             asChild

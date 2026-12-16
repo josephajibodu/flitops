@@ -24,7 +24,13 @@ import Scene, { type SceneTone } from '@/components/marketing/scene';
 import SectionHeading from '@/components/marketing/section-heading';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
-import { formatPrice, type Currency } from '@/config/plans';
+import {
+    formatPrice,
+    plans,
+    trialDays,
+    trialNote,
+    type Currency,
+} from '@/config/plans';
 import { useCurrency } from '@/hooks/use-currency';
 import MarketingLayout from '@/layouts/marketing-layout';
 import {
@@ -137,9 +143,10 @@ const headlineStats = (currency: Currency) => [
         description: 'Each release switches over when it is ready.',
     },
     {
-        label: 'To get started',
-        value: formatPrice(0, currency),
-        description: 'Free for your first server. No card required.',
+        label: 'Free trial',
+        value: String(trialDays),
+        unit: ' days',
+        description: `No card required. Then from ${formatPrice(plans[0].prices[currency].monthly, currency)} a month.`,
     },
 ];
 
@@ -263,7 +270,7 @@ export default function Welcome({
                             className="h-12 px-7 text-base"
                         >
                             <Link href={canRegister ? register() : login()}>
-                                Start for free
+                                Start free trial
                             </Link>
                         </Button>
                         <Button
@@ -275,7 +282,7 @@ export default function Welcome({
                             <a href="#how-it-works">See how it works</a>
                         </Button>
                         <p className="text-sm text-muted-foreground sm:ml-3">
-                            Free for your first server. No card required.
+                            {trialNote(currency)}
                         </p>
                     </div>
 

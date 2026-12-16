@@ -8,12 +8,7 @@ import {
     SettingsSection,
 } from '@/components/settings-section';
 import { Button } from '@/components/ui/button';
-import {
-    formatPrice,
-    freeForNowNote,
-    plans,
-    type PlanDetails,
-} from '@/config/plans';
+import { formatPrice, plans, type PlanDetails } from '@/config/plans';
 import { getSettingsSubNavItems } from '@/config/sub-nav-items';
 import { useCurrency } from '@/hooks/use-currency';
 import AppLayout from '@/layouts/app-layout';
@@ -78,7 +73,11 @@ export default function Billing({
                                 {current.description}
                             </p>
                         </div>
-                        <PlanPrice plan={current} className="sm:text-right" />
+                        <PlanPrice
+                            plan={current}
+                            onTrial={current.key === 'hobby'}
+                            className="sm:text-right"
+                        />
                     </div>
                     <Highlights
                         plan={current}
@@ -164,34 +163,43 @@ function planSummary(
     return `You’re on the ${planName} plan, using ${serverCount} of its ${servers(serverLimit)}.`;
 }
 
-/** A plan's monthly price, in naira in Nigeria and dollars elsewhere. */
+/**
+ * A plan's monthly price, in naira in Nigeria and dollars elsewhere. While
+ * the user is on the Hobby trial, it says so and what Hobby will cost after.
+ */
 function PlanPrice({
     plan,
+    onTrial = false,
     className,
 }: {
     plan: PlanDetails;
+    onTrial?: boolean;
     className?: string;
 }) {
     const currency = useCurrency();
-    const { monthly } = plan.prices[currency];
+    const price = formatPrice(plan.prices[currency].monthly, currency);
+
+    if (onTrial) {
+        return (
+            <div className={className}>
+                <p className="text-2xl font-semibold tracking-tight">
+                    Free trial
+                </p>
+                <p className="text-xs text-muted-foreground">
+                    Then {price} a month
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className={className}>
             <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                {monthly === 0
-                    ? 'Free for now'
-                    : formatPrice(monthly, currency)}
-                {monthly > 0 && (
-                    <span className="ml-1 text-sm font-normal tracking-normal text-muted-foreground">
-                        / month
-                    </span>
-                )}
+                {price}
+                <span className="ml-1 text-sm font-normal tracking-normal text-muted-foreground">
+                    / month
+                </span>
             </p>
-            {monthly === 0 && (
-                <p className="text-xs text-muted-foreground">
-                    {freeForNowNote(currency)}
-                </p>
-            )}
         </div>
     );
 }

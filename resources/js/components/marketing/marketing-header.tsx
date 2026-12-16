@@ -115,7 +115,9 @@ export default function MarketingHeader({
                             </Button>
                             {canRegister && (
                                 <Button asChild className="h-9 px-4">
-                                    <Link href={register()}>Start free</Link>
+                                    <Link href={register()}>
+                                        Start free trial
+                                    </Link>
                                 </Button>
                             )}
                         </>

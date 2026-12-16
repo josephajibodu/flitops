@@ -9,8 +9,9 @@ import SectionHeading from '@/components/marketing/section-heading';
 import { Button } from '@/components/ui/button';
 import {
     formatPrice,
-    freeForNowNote,
     plans,
+    trialDays,
+    trialNote,
     type Currency,
 } from '@/config/plans';
 import { useCurrency } from '@/hooks/use-currency';
@@ -23,7 +24,7 @@ type BillingPeriod = 'monthly' | 'yearly';
 
 /** The sign-up button on each plan's card. */
 const ctas: Record<PlanKey, string> = {
-    hobby: 'Start for free',
+    hobby: 'Start free trial',
     pro: 'Get started',
     team: 'Get started',
 };
@@ -60,11 +61,11 @@ const billingFaqs = (currency: Currency): FaqItem[] => [
     },
     {
         question: 'Do I need a card to start?',
-        answer: 'No. The Hobby plan is free for now and does not ask for a card.',
+        answer: `No. Every new account starts with a ${trialDays}-day free trial on the Hobby plan, and you don't need a card to begin.`,
     },
     {
-        question: 'Will the Hobby plan stay free?',
-        answer: `No. Hobby is free for now. ${freeForNowNote(currency)}.`,
+        question: 'Is there a free plan?',
+        answer: `No. After the ${trialDays}-day trial, you choose a plan to keep using flitops. Hobby is the cheapest, at ${formatPrice(plans[0].prices[currency].monthly, currency)} a month.`,
     },
     {
         question: 'Can I change plans later?',
@@ -105,12 +106,12 @@ export default function Pricing() {
     return (
         <MarketingLayout
             title="Pricing"
-            description="Simple, flat pricing for flitops. Unlimited servers on paid plans, and your first server free for now."
+            description={`Simple, flat pricing for flitops, starting with a ${trialDays}-day free trial. Unlimited servers on Pro and Team.`}
         >
             <PageHero
                 eyebrow="Pricing"
                 title="Flat pricing. Unlimited servers."
-                description="One price for the platform, however large your fleet grows. You pay your cloud provider directly for the servers."
+                description={`One price for the platform, however large your fleet grows. You pay your cloud provider directly for the servers. ${trialNote(currency)}`}
             >
                 <div className="mt-12">
                     <div
@@ -177,13 +178,11 @@ export default function Pricing() {
                                         {formatPrice(price, currency)}
                                     </span>
                                     <span className="text-muted-foreground">
-                                        {price === 0 ? 'for now' : '/ month'}
+                                        / month
                                     </span>
                                 </p>
                                 <p className="mt-2 h-5 text-sm text-muted-foreground">
-                                    {price === 0 && freeForNowNote(currency)}
-                                    {price > 0 &&
-                                        billingPeriod === 'yearly' &&
+                                    {billingPeriod === 'yearly' &&
                                         `Billed ${formatPrice(price * 12, currency)} yearly`}
                                 </p>
 
