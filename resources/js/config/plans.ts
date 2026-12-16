@@ -28,7 +28,7 @@ export const plans: PlanDetails[] = [
         },
         highlights: [
             '1 server',
-            'Unlimited sites and deployments',
+            'Unlimited apps and deployments',
             "Let's Encrypt SSL",
             'Browser terminal',
             'Community support',

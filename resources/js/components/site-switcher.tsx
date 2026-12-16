@@ -74,7 +74,7 @@ export function SiteBreadcrumbSwitcher({
 
                 return { id: currentSite.id, label: currentSite.domain };
             }}
-            menuLabel="Switch site"
+            menuLabel="Switch app"
             items={items}
             onSelect={(site) => {
                 const currentSite = resolveCurrentSite(pageProps.site);

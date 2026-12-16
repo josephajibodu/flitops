@@ -101,14 +101,14 @@ export default function ServerRuntimeIndex({
         }
 
         if (target.value === node.version) {
-            return `This installs ${target.label} on ${server.name} again, to repair the failed switch. Sites use it from their next deploy.`;
+            return `This installs ${target.label} on ${server.name} again, to repair the failed switch. Apps use it from their next deploy.`;
         }
 
         const endOfLifeWarning = target.is_end_of_life
             ? `${target.label} no longer gets security updates. `
             : '';
 
-        return `${endOfLifeWarning}Sites on ${server.name} start using ${target.label} from their next deploy. Processes already running stay on ${node.label} until they restart.`;
+        return `${endOfLifeWarning}Apps on ${server.name} start using ${target.label} from their next deploy. Processes already running stay on ${node.label} until they restart.`;
     };
 
     return (
@@ -147,7 +147,7 @@ export default function ServerRuntimeIndex({
                                 )}
                             </div>
                             <CardDescription className="mt-1">
-                                Every site on this server uses this version when
+                                Every app on this server uses this version when
                                 a deploy runs{' '}
                                 <span className="font-mono">npm</span> commands,
                                 such as building front-end assets.

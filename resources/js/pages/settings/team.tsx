@@ -103,8 +103,8 @@ interface Props {
 /** What each built-in role can do, in one line, so people can pick the right one. */
 const roleDescriptions: Record<TeamRoleKey, string> = {
     owner: 'Full control, including deleting the team.',
-    admin: 'Manages servers, sites, connections, and members.',
-    developer: 'Deploys and manages sites, but not servers or members.',
+    admin: 'Manages servers, apps, connections, and members.',
+    developer: 'Deploys and manages apps, but not servers or members.',
     viewer: 'Can look around, but can’t change anything.',
 };
 
@@ -406,7 +406,7 @@ function MembersCard({
                 open={memberToRemove !== null}
                 onOpenChange={(open) => !open && setMemberToRemove(null)}
                 title={`Remove ${memberToRemove?.name ?? ''}?`}
-                description="They lose access to this team’s servers and sites straight away, and their SSH keys are taken off them. To come back, someone has to invite them again."
+                description="They lose access to this team’s servers and apps straight away, and their SSH keys are taken off them. To come back, someone has to invite them again."
                 confirmLabel="Remove member"
                 variant="destructive"
                 loading={removing}
@@ -472,7 +472,7 @@ function LeaveTeam({ team }: { team: Team }) {
                 open={open}
                 onOpenChange={setOpen}
                 title={`Leave ${team.name}?`}
-                description="You will lose access to this team's servers and sites, and any of your SSH keys on them will be removed. To come back, someone in the team has to invite you again."
+                description="You will lose access to this team's servers and apps, and any of your SSH keys on them will be removed. To come back, someone in the team has to invite you again."
                 confirmLabel="Leave team"
                 variant="destructive"
                 loading={leaving}
@@ -514,7 +514,7 @@ function DeleteTeam({ team }: { team: Team }) {
                         <DialogTitle>Delete {team.name}?</DialogTitle>
                         <DialogDescription>
                             This permanently removes the team from FlitOps: its
-                            servers, sites, databases, workers, cron jobs,
+                            servers, apps, databases, workers, cron jobs,
                             deployment and backup history, the cloud provider
                             and storage accounts connected to it, and all
                             members and pending invitations.

@@ -169,7 +169,7 @@ function CommandPaletteBody({ onClose }: { onClose: () => void }) {
     };
 
     const updateQuery = (value: string) => {
-        // Typing `sites:` and the like jumps to that tab.
+        // Typing `apps:` and the like jumps to that tab.
         const prefix = parseScopePrefix(value);
 
         if (prefix) {
@@ -245,7 +245,7 @@ function CommandPaletteBody({ onClose }: { onClose: () => void }) {
                             ? `command-palette-option-${activeOption.key}`
                             : undefined
                     }
-                    aria-label="Search sites, servers and pages"
+                    aria-label="Search apps, servers and pages"
                     autoComplete="off"
                     spellCheck={false}
                     value={query}
@@ -254,7 +254,7 @@ function CommandPaletteBody({ onClose }: { onClose: () => void }) {
                     placeholder={
                         scope
                             ? `Search ${GROUP_LABELS[scope].toLowerCase()}…`
-                            : 'Search sites, servers and pages…'
+                            : 'Search apps, servers and pages…'
                     }
                     className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                 />
@@ -331,13 +331,13 @@ function CommandPaletteBody({ onClose }: { onClose: () => void }) {
                 {needsIndex && isLoading && (
                     <div className="flex items-center gap-2 px-2 py-2 text-[13px] text-muted-foreground">
                         <Spinner className="size-3.5" />
-                        Loading your sites and servers…
+                        Loading your apps and servers…
                     </div>
                 )}
 
                 {needsIndex && hasFailed && (
                     <p className="px-2 py-2 text-[13px] text-muted-foreground">
-                        Couldn't load your sites and servers. Close this and try
+                        Couldn't load your apps and servers. Close this and try
                         again in a moment.
                     </p>
                 )}
@@ -351,7 +351,7 @@ function CommandPaletteBody({ onClose }: { onClose: () => void }) {
                         </p>
                         {query.trim() && (
                             <p className="mt-1 text-[13px] text-muted-foreground">
-                                Try a site's domain, a server's name or IP
+                                Try an app's domain, a server's name or IP
                                 address, or a page such as Billing.
                             </p>
                         )}
@@ -611,10 +611,9 @@ function useSearchableItems(index: SearchIndex | null): SearchItem[] {
 
     for (const site of index.sites) {
         const serverName = serversById.get(site.server_id)?.name ?? '';
-        const siteHref = teamPath(
-            `/servers/${site.server_id}/apps/${site.id}`,
-        );
+        const siteHref = teamPath(`/servers/${site.server_id}/apps/${site.id}`);
         const siteKeywords = [
+            'apps',
             'sites',
             serverName,
             ...site.aliases,

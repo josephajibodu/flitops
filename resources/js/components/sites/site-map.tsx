@@ -1084,7 +1084,7 @@ function DatabaseCard({
                 href={href}
             >
                 <Row icon={FolderIcon} label="Location">
-                    Site folder
+                    App folder
                 </Row>
                 <BackupsRow
                     schedule={backupSchedule}

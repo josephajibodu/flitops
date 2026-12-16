@@ -154,7 +154,7 @@ export default function ServerConnectionsIndex({
                             {connections.length === 0 ? (
                                 <EmptyState
                                     title="No servers connected yet"
-                                    description="Connect a server to let its sites and workers use this server's services."
+                                    description="Connect a server to let its apps and workers use this server's services."
                                 />
                             ) : (
                                 <ul className="divide-y rounded-md border">
@@ -306,8 +306,7 @@ export default function ServerConnectionsIndex({
                                     <span className="font-mono">
                                         REDIS_PASSWORD
                                     </span>{' '}
-                                    on connected sites, with the address above
-                                    as{' '}
+                                    on connected apps, with the address above as{' '}
                                     <span className="font-mono">
                                         REDIS_HOST
                                     </span>
@@ -329,7 +328,7 @@ export default function ServerConnectionsIndex({
                 open={revoking !== null}
                 onOpenChange={(open) => !open && setRevoking(null)}
                 title={`Disconnect ${revoking?.client_name ?? ''}?`}
-                description="Its sites and workers will no longer be able to reach this server's services."
+                description="Its apps and workers will no longer be able to reach this server's services."
                 confirmLabel="Disconnect"
                 variant="destructive"
                 onConfirm={handleRevoke}

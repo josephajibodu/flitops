@@ -267,7 +267,7 @@ export default function ServersShow({
                                     <div id="sites" className="space-y-4">
                                         <div className="flex items-center justify-between">
                                             <div className="space-y-1">
-                                                <CardTitle>Sites</CardTitle>
+                                                <CardTitle>Apps</CardTitle>
                                                 <CardDescription>
                                                     Websites deployed on this
                                                     server.
@@ -285,18 +285,18 @@ export default function ServersShow({
                                                         )}
                                                     >
                                                         <PlusIcon className="h-4 w-4" />
-                                                        New site
+                                                        New app
                                                     </Link>
                                                 </Button>
                                             )}
                                         </div>
                                         {sites.length === 0 ? (
                                             <EmptyState
-                                                title="No sites on this server yet"
+                                                title="No apps on this server yet"
                                                 description={
                                                     can('manage_sites')
                                                         ? 'Get started by creating your first site.'
-                                                        : 'Sites added to this server will appear here.'
+                                                        : 'Apps added to this server will appear here.'
                                                 }
                                                 action={
                                                     canCreateSite && (
@@ -311,7 +311,7 @@ export default function ServersShow({
                                                                 )}
                                                             >
                                                                 <PlusIcon className="h-4 w-4" />
-                                                                New site
+                                                                New app
                                                             </Link>
                                                         </Button>
                                                     )

@@ -126,8 +126,8 @@ export default function Profile({
 
                             <SettingsSection
                                 title="Git identity"
-                                description="The author name and email on Git commits made from your sites, for example when Statamic saves content to the repository."
-                                footerHint="Optional. Only needed if a site commits back to its repository."
+                                description="The author name and email on Git commits made from your apps, for example when Statamic saves content to the repository."
+                                footerHint="Optional. Only needed if an app commits back to its repository."
                                 footerAction={
                                     <Button disabled={processing}>Save</Button>
                                 }

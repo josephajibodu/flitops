@@ -96,7 +96,7 @@ export default function SshKeysIndex({
                         title="No SSH keys added"
                         description="Add your public key once, then log in to your servers from your own computer."
                         points={[
-                            'Sync a key to whole servers or to one site',
+                            'Sync a key to whole servers or to one app',
                             'Revoke it everywhere in one step',
                             'Keys belong to you, not the team',
                         ]}

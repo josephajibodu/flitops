@@ -234,7 +234,7 @@ export default function SitesEdit({
                         </Link>
                     </Button>
                     <h1 className="text-xl font-semibold tracking-tight">
-                        Edit Site
+                        Edit App
                     </h1>
                     <span className="text-sm text-muted-foreground">
                         {siteData.domain}
@@ -372,7 +372,7 @@ export default function SitesEdit({
 
                         <FormSection
                             title="Web directory and PHP"
-                            description="The folder the web server serves, and the PHP version the site runs on. Changes reach the web server within a few moments."
+                            description="The folder the web server serves, and the PHP version the app runs on. Changes reach the web server within a few moments."
                         >
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-2">
@@ -435,7 +435,7 @@ export default function SitesEdit({
                         {siteData.project_type === 'html' && (
                             <FormSection
                                 title="Single-page app"
-                                description="For React, Vue, Angular and similar apps. Any URL that isn't a file loads index.html, so opening or refreshing a page inside the app works. Leave it off for sites with a file for each page."
+                                description="For React, Vue, Angular and similar apps. Any URL that isn't a file loads index.html, so opening or refreshing a page inside the app works. Leave it off for apps with a file for each page."
                                 action={
                                     <Switch
                                         aria-label="Single-page app"
@@ -499,7 +499,7 @@ export default function SitesEdit({
                                 description={
                                     canUseDeployOnPush
                                         ? `Deploy automatically whenever someone pushes to ${form.data.branch}. A webhook is added to the repository on ${providerLabel}.`
-                                        : 'Available for sites with a repository from a connected GitHub, GitLab or Bitbucket account.'
+                                        : 'Available for apps with a repository from a connected GitHub, GitLab or Bitbucket account.'
                                 }
                                 action={
                                     <Switch

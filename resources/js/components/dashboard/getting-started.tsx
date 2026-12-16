@@ -120,14 +120,14 @@ export function GettingStartedChecklist({
             actionLabel: 'Create',
         },
         {
-            title: 'Deploy your first site',
+            title: 'Deploy your first app',
             description: 'Point a repository at your server and ship it.',
             done: sites > 0,
             href:
                 firstServerId !== null
                     ? teamPath(`/servers/${firstServerId}/apps/create`)
                     : null,
-            actionLabel: 'Create site',
+            actionLabel: 'Create app',
         },
     ];
 

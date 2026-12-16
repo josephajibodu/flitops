@@ -197,7 +197,7 @@ export default function DeploymentsShow({ deployment: deploymentProp, server: se
                 open={rollbackDialogOpen}
                 onOpenChange={setRollbackDialogOpen}
                 title="Roll back to this deployment?"
-                description={`This will point the site back at ${commitShort} without rebuilding it. Database migrations are not reversed.`}
+                description={`This will point the app back at ${commitShort} without rebuilding it. Database migrations are not reversed.`}
                 confirmLabel="Roll back"
                 variant="destructive"
                 onConfirm={handleRollback}

@@ -267,7 +267,7 @@ export default function SiteCommandsIndex({
                             Commands
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Run commands on the server in this site’s directory.
+                            Run commands on the server in this app’s directory.
                         </p>
                     </div>
                     {canRunCommands && (
@@ -289,7 +289,7 @@ export default function SiteCommandsIndex({
                             description={
                                 canRunCommands
                                     ? 'Run a command to see output and history here.'
-                                    : 'Commands run on this site will appear here.'
+                                    : 'Commands run on this app will appear here.'
                             }
                         />
                     ) : (
@@ -416,7 +416,7 @@ export default function SiteCommandsIndex({
                                 htmlFor="command-input"
                                 className="block text-sm font-medium text-muted-foreground"
                             >
-                                Command (runs in site root on the server)
+                                Command (runs in app root on the server)
                             </label>
                             <textarea
                                 id="command-input"

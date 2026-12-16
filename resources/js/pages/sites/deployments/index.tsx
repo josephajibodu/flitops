@@ -179,7 +179,7 @@ export default function SiteDeploymentsIndex({
                         description={
                             can('deploy')
                                 ? 'Deployments will appear here once you trigger your first deployment.'
-                                : 'Deployments will appear here once the site is deployed.'
+                                : 'Deployments will appear here once the app is deployed.'
                         }
                     />
                 ) : (
@@ -325,7 +325,7 @@ export default function SiteDeploymentsIndex({
                 open={rollbackTarget !== null}
                 onOpenChange={(open) => !open && setRollbackTarget(null)}
                 title="Roll back to this deployment?"
-                description={`This will point the site back at the code from ${rollbackTarget?.commit_hash ? `commit ${rollbackTarget.commit_hash.slice(0, 7)}` : `deployment #${rollbackTarget?.id}`} without rebuilding it. Database migrations are not reversed.`}
+                description={`This will point the app back at the code from ${rollbackTarget?.commit_hash ? `commit ${rollbackTarget.commit_hash.slice(0, 7)}` : `deployment #${rollbackTarget?.id}`} without rebuilding it. Database migrations are not reversed.`}
                 confirmLabel="Roll back"
                 variant="destructive"
                 onConfirm={confirmRollback}

@@ -38,7 +38,7 @@ export interface SearchGroup {
 }
 
 export const GROUP_LABELS: Record<SearchKind, string> = {
-    site: 'Sites',
+    site: 'Apps',
     server: 'Servers',
     database: 'Databases',
     page: 'Pages',
@@ -47,10 +47,12 @@ export const GROUP_LABELS: Record<SearchKind, string> = {
 const GROUP_ORDER: SearchKind[] = ['site', 'server', 'database', 'page'];
 
 /**
- * Optional shortcuts typed at the start of a search, such as `site:`, to
+ * Optional shortcuts typed at the start of a search, such as `app:`, to
  * look through one kind of thing only.
  */
 const SCOPE_PREFIXES: Record<string, SearchKind> = {
+    app: 'site',
+    apps: 'site',
     site: 'site',
     sites: 'site',
     server: 'server',

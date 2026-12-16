@@ -168,7 +168,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Domains</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage your site&apos;s hostnames and DNS instructions.</p>
+                    <p className="text-muted-foreground mt-1 text-sm">Manage your app&apos;s hostnames and DNS instructions.</p>
                 </div>
 
                 <div className="flex flex-col gap-6">
@@ -196,7 +196,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                         <div className="border-muted-foreground/25 text-muted-foreground rounded-lg border border-dashed px-6 py-10 text-center">
                             <p className="text-foreground font-medium">No domains yet</p>
                             <p className="mt-1 text-sm">
-                                {canManageDomains ? 'Add your first custom domain above.' : 'Domains added to this site will appear here.'}
+                                {canManageDomains ? 'Add your first custom domain above.' : 'Domains added to this app will appear here.'}
                             </p>
                         </div>
                     ) : (
@@ -321,7 +321,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                 open={domainToDelete !== null}
                 onOpenChange={(open) => { if (!open) setDomainToDelete(null); }}
                 title={`Remove ${domainToDelete?.hostname ?? 'domain'}?`}
-                description="This will remove the domain from this site and clean up its nginx configuration."
+                description="This will remove the domain from this app and clean up its nginx configuration."
                 confirmLabel="Remove"
                 variant="destructive"
                 onConfirm={() => {
@@ -426,7 +426,7 @@ function DomainRow({
                     {!isDeleting && domain.type === 'system' && (
                         <span
                             className="border-muted-foreground/40 text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium"
-                            title={`Free hostname included with every site (${freeDomain})`}
+                            title={`Free hostname included with every app (${freeDomain})`}
                         >
                             <LockIcon className="size-3" /> Free domain
                         </span>
