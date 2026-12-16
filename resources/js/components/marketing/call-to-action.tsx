@@ -1,66 +1,45 @@
 import { Link } from '@inertiajs/react';
 
-import Scene from '@/components/marketing/scene';
 import { Button } from '@/components/ui/button';
+import { trialDays } from '@/config/plans';
 import { contact, register } from '@/routes';
 
-const steps = ['Connect your cloud', 'Provision a server', 'Push to deploy'];
-
 /**
- * The closing invitation at the bottom of public pages: a headline, the two
- * main actions, and the three steps it takes to get a first site live.
+ * The closing invitation at the bottom of public pages: a plain dark card
+ * with one sentence of why and the two main actions.
  */
 export default function CallToAction() {
     return (
-        <Scene
-            tone="brand"
-            className="mt-24 rounded-t-[2rem] px-6 py-20 text-white sm:mt-32 sm:rounded-t-[2.5rem] sm:py-28 lg:px-8"
-        >
-            <div className="mx-auto grid max-w-7xl gap-14 lg:grid-cols-2 lg:items-end lg:gap-20">
-                <div>
-                    <h2 className="text-4xl leading-[1.05] font-normal tracking-[-0.03em] text-balance sm:text-6xl">
-                        Your servers.{' '}
-                        <span className="text-white/65">
-                            Deployed like a platform.
-                        </span>
-                    </h2>
-                    <p className="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-white/80">
-                        Connect a cloud account and ship your first app in the
-                        next ten minutes. No card required.
-                    </p>
-                    <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-                        <Button
-                            asChild
-                            size="lg"
-                            className="h-12 bg-white bg-none px-7 text-base text-neutral-950 shadow-none hover:bg-white/90"
-                        >
-                            <Link href={register()}>Start for free</Link>
-                        </Button>
-                        <Button
-                            asChild
-                            size="lg"
-                            variant="ghost"
-                            className="h-12 px-7 text-base text-white ring-1 ring-white/40 ring-inset hover:bg-white/10 hover:text-white"
-                        >
-                            <Link href={contact()}>Talk to us</Link>
-                        </Button>
-                    </div>
+        <section className="px-3 pt-24 sm:px-4 sm:pt-32">
+            <div className="mx-auto max-w-7xl rounded-[2rem] bg-[#1d1b19] px-6 py-20 text-center text-white sm:rounded-[2.5rem] sm:py-28">
+                <h2 className="mx-auto max-w-5xl text-4xl leading-[1.1] font-medium tracking-[-0.025em] text-balance sm:text-6xl">
+                    <span className="block text-white/55">
+                        Reading about it only goes so far.
+                    </span>
+                    <span className="block">Try it on a real server.</span>
+                </h2>
+                <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-pretty text-white/70">
+                    Connect a cloud account and deploy your first app in about
+                    ten minutes. Free for {trialDays} days, no card needed.
+                </p>
+                <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
+                    <Button
+                        asChild
+                        size="lg"
+                        className="h-12 bg-white bg-none px-7 text-base text-neutral-950 shadow-none hover:bg-white/90"
+                    >
+                        <Link href={register()}>Start free trial</Link>
+                    </Button>
+                    <Button
+                        asChild
+                        size="lg"
+                        variant="ghost"
+                        className="h-12 px-7 text-base text-white ring-1 ring-white/30 ring-inset hover:bg-white/10 hover:text-white"
+                    >
+                        <Link href={contact()}>Talk to a person</Link>
+                    </Button>
                 </div>
-
-                <ol className="space-y-6">
-                    {steps.map((step, index) => (
-                        <li
-                            key={step}
-                            className="flex items-baseline gap-6 text-2xl tracking-tight sm:text-3xl"
-                        >
-                            <span className="font-log text-sm tracking-normal text-white/60">
-                                {String(index + 1).padStart(2, '0')}
-                            </span>
-                            {step}
-                        </li>
-                    ))}
-                </ol>
             </div>
-        </Scene>
+        </section>
     );
 }

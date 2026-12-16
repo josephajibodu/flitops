@@ -106,7 +106,7 @@ export default function ErrorPage({
         <>
             <Head title={error.title} />
 
-            <div className="flex min-h-svh flex-col bg-background font-marketing text-foreground antialiased [font-feature-settings:normal]">
+            <div className="marketing flex min-h-svh flex-col bg-background font-marketing text-foreground antialiased [font-feature-settings:normal]">
                 <header className="px-6 lg:px-8">
                     <div className="mx-auto flex h-16 max-w-7xl items-center">
                         <MarketingWordmark />

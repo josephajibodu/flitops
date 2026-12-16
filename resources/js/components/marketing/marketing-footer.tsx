@@ -91,8 +91,8 @@ function AppearanceSwitch() {
 
 export default function MarketingFooter() {
     return (
-        <footer className="dark bg-neutral-950 text-foreground">
-            <div className="mx-auto max-w-7xl px-6 pt-20 pb-10 lg:px-8">
+        <footer className="mt-24 border-t border-border sm:mt-32">
+            <div className="mx-auto max-w-7xl px-6 pt-16 pb-10 lg:px-8">
                 <div className="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-[1.6fr_repeat(4,1fr)]">
                     <div className="col-span-2 max-w-xs lg:col-span-1">
                         <MarketingWordmark />

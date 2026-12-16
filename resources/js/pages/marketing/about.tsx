@@ -1,6 +1,6 @@
 import CallToAction from '@/components/marketing/call-to-action';
 import PageHero from '@/components/marketing/page-hero';
-import SectionHeading from '@/components/marketing/section-heading';
+import SplitHeading from '@/components/marketing/split-heading';
 import MarketingLayout from '@/layouts/marketing-layout';
 
 const beliefs = [
@@ -33,14 +33,14 @@ export default function About() {
             description="flitops exists so teams can own their infrastructure without needing an operations team to run it."
         >
             <PageHero
-                eyebrow="About"
-                title="Infrastructure you own, without the overhead"
-                description="flitops gives developers and teams the experience of a managed platform on servers they control and pay for directly."
+                lead="Own your servers."
+                point="Skip the part-time sysadmin job."
+                description="flitops gives developers and small teams what a managed platform gives them, on servers they control and pay for directly."
             />
 
-            <section className="px-6 lg:px-8">
-                <div className="mx-auto grid max-w-7xl gap-10 border-t border-border pt-14 lg:grid-cols-[1fr_2fr] lg:gap-20">
-                    <h2 className="text-3xl font-normal tracking-[-0.02em]">
+            <section className="px-3 sm:px-4">
+                <div className="mx-auto grid max-w-7xl gap-10 rounded-3xl bg-card p-7 shadow-card sm:p-12 lg:grid-cols-[1fr_2fr] lg:gap-20">
+                    <h2 className="text-3xl font-medium tracking-[-0.02em]">
                         Why we built it
                     </h2>
                     <div className="max-w-3xl space-y-6 text-xl leading-relaxed text-muted-foreground">
@@ -68,12 +68,18 @@ export default function About() {
                 </div>
             </section>
 
-            <section className="px-6 pt-24 sm:pt-32 lg:px-8">
+            <section className="px-3 pt-28 sm:px-4 sm:pt-36">
                 <div className="mx-auto max-w-7xl">
-                    <SectionHeading title="The principles behind the product" />
-                    <div className="mt-16 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:gap-x-20">
+                    <SplitHeading
+                        lead="What we believe."
+                        point="And how it shapes flitops."
+                    />
+                    <div className="mt-14 grid gap-4 sm:grid-cols-2">
                         {beliefs.map((belief, index) => (
-                            <div key={belief.title}>
+                            <div
+                                key={belief.title}
+                                className="rounded-3xl bg-card p-7 shadow-card sm:p-10"
+                            >
                                 <span className="text-sm font-medium text-muted-foreground tabular-nums">
                                     {String(index + 1).padStart(2, '0')}
                                 </span>

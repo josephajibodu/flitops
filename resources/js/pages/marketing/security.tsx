@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 
 import CallToAction from '@/components/marketing/call-to-action';
 import PageHero from '@/components/marketing/page-hero';
-import SectionHeading from '@/components/marketing/section-heading';
+import SplitHeading from '@/components/marketing/split-heading';
 import MarketingLayout from '@/layouts/marketing-layout';
 import { contact, privacy } from '@/routes';
 
@@ -109,17 +109,17 @@ export default function Security() {
             description="How flitops protects your servers, credentials, and team."
         >
             <PageHero
-                eyebrow="Security"
-                title="Built to be trusted with your infrastructure"
-                description="flitops has the keys to your servers. Here is exactly how we take care of them."
+                lead="We hold the keys to your servers."
+                point="Here's how we look after them."
+                description="No vague promises. This page lists what we actually do, on your servers, inside flitops, and for your team."
             />
 
             <section className="px-6 lg:px-8">
-                <div className="mx-auto grid max-w-7xl gap-12 md:grid-cols-3 md:gap-10">
+                <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
                     {principles.map((principle) => (
                         <div
                             key={principle.title}
-                            className="border-t border-border pt-6"
+                            className="rounded-3xl bg-card p-7 shadow-card sm:p-9"
                         >
                             <h2 className="text-2xl font-medium tracking-tight">
                                 {principle.title}
@@ -132,26 +132,26 @@ export default function Security() {
                 </div>
             </section>
 
-            <div className="px-6 pt-24 sm:pt-32 lg:px-8">
+            <div className="px-3 pt-28 sm:px-4 sm:pt-36">
                 <div className="mx-auto max-w-7xl">
-                    <SectionHeading
-                        title="The details that matter"
-                        description="Security is mostly a long list of careful defaults. These are ours."
+                    <SplitHeading
+                        lead="Security is mostly careful defaults."
+                        point="These are ours."
                     />
 
-                    <div className="mt-16">
+                    <div className="mt-14 space-y-4">
                         {practices.map((practice) => (
                             <section
                                 key={practice.area}
-                                className="grid gap-10 border-t border-border py-14 lg:grid-cols-[1fr_2fr] lg:gap-20"
+                                className="grid gap-10 rounded-3xl bg-card p-7 shadow-card sm:p-12 lg:grid-cols-[1fr_2fr] lg:gap-20"
                             >
-                                <h3 className="text-3xl font-normal tracking-[-0.02em]">
+                                <h3 className="text-3xl font-medium tracking-[-0.02em]">
                                     {practice.area}
                                 </h3>
                                 <dl className="grid gap-x-10 gap-y-10 sm:grid-cols-2">
                                     {practice.items.map((item) => (
                                         <div key={item.title}>
-                                            <dt className="text-lg font-medium">
+                                            <dt className="text-lg font-medium tracking-tight">
                                                 {item.title}
                                             </dt>
                                             <dd className="mt-2 leading-relaxed text-muted-foreground">
@@ -166,9 +166,9 @@ export default function Security() {
                 </div>
             </div>
 
-            <section className="px-6 lg:px-8">
-                <div className="mx-auto grid max-w-7xl gap-8 border-t border-foreground pt-14 lg:grid-cols-[1fr_2fr] lg:gap-20">
-                    <h2 className="text-3xl font-normal tracking-[-0.02em]">
+            <section className="px-3 pt-4 sm:px-4">
+                <div className="mx-auto grid max-w-7xl gap-8 rounded-3xl bg-card p-7 shadow-card sm:p-12 lg:grid-cols-[1fr_2fr] lg:gap-20">
+                    <h2 className="text-3xl font-medium tracking-[-0.02em]">
                         Found a vulnerability?
                     </h2>
                     <div className="flex flex-col gap-5">

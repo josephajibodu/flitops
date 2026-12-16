@@ -24,10 +24,7 @@ export default function LegalDocument({
         <div className="px-6 pt-16 pb-24 sm:pt-24 sm:pb-32 lg:px-8">
             <div className="mx-auto max-w-7xl">
                 <header className="max-w-3xl">
-                    <p className="font-log text-xs font-medium tracking-[0.08em] text-brand uppercase dark:text-blue-400">
-                        Legal
-                    </p>
-                    <h1 className="mt-5 text-[2.75rem] leading-[1.02] font-normal tracking-[-0.035em] sm:text-7xl">
+                    <h1 className="text-[2.75rem] leading-[1.05] font-medium tracking-[-0.03em] sm:text-6xl">
                         {title}
                     </h1>
                     <p className="mt-7 text-sm text-muted-foreground">
@@ -38,7 +35,7 @@ export default function LegalDocument({
                     </div>
                 </header>
 
-                <div className="mt-16 grid gap-14 border-t border-border pt-14 lg:grid-cols-[1fr_2fr] lg:gap-20">
+                <div className="mt-14 grid gap-14 rounded-3xl bg-card p-7 shadow-card sm:p-12 lg:grid-cols-[1fr_2fr] lg:gap-20">
                     <nav aria-label="On this page" className="hidden lg:block">
                         <div className="sticky top-28">
                             <p className="text-sm text-muted-foreground">

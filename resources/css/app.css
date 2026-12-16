@@ -36,6 +36,14 @@
     --radius-sm: calc(var(--radius) - 4px);
 
     --color-brand: #2563eb;
+
+    --animate-caret-blink: caret-blink 1s step-end infinite;
+
+    @keyframes caret-blink {
+        50% {
+            opacity: 0;
+        }
+    }
 }
 
 /*
@@ -184,6 +192,32 @@
     --elevation-overlay:
         0 8px 12px -4px rgb(0 0 0 / 0.4), 0 16px 24px -6px rgb(0 0 0 / 0.4),
         0 32px 48px -8px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+/*
+ * The public site sits on warm paper with near-black ink rather than the
+ * dashboard's pure white, and on a warm charcoal in the dark theme.
+ */
+.marketing {
+    --background: #f8f6f3;
+    --foreground: #23211f;
+    --card: #ffffff;
+    --card-foreground: #23211f;
+    --secondary: #ece8e2;
+    --muted: #f1eee9;
+    --muted-foreground: #6e6861;
+    --border: #e4dfd8;
+}
+
+.dark .marketing {
+    --background: #161514;
+    --foreground: #f2efea;
+    --card: #1f1d1b;
+    --card-foreground: #f2efea;
+    --secondary: #2b2926;
+    --muted: #1d1b19;
+    --muted-foreground: #a39d95;
+    --border: #2f2c29;
 }
 
 @layer base {

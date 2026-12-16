@@ -3,7 +3,8 @@ import { type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * The label, title, and lead paragraph that open a section of a public page.
+ * The title and lead paragraph that open a left-aligned section of a public
+ * page, with an optional quiet line above the title.
  */
 export default function SectionHeading({
     eyebrow,
@@ -20,18 +21,14 @@ export default function SectionHeading({
 }) {
     return (
         <div className={cn('max-w-3xl', className)}>
-            {eyebrow && (
-                <p className="font-log text-xs font-medium tracking-[0.08em] text-brand uppercase dark:text-blue-400">
-                    {eyebrow}
-                </p>
-            )}
+            {eyebrow && <p className="text-muted-foreground">{eyebrow}</p>}
             <Heading
                 className={cn(
-                    'font-normal text-balance',
+                    'font-medium text-balance',
                     Heading === 'h1'
-                        ? 'text-[2.75rem] leading-[1.02] tracking-[-0.035em] sm:text-7xl'
-                        : 'text-4xl leading-[1.05] tracking-[-0.03em] sm:text-5xl',
-                    eyebrow && 'mt-5',
+                        ? 'text-[2.75rem] leading-[1.05] tracking-[-0.03em] sm:text-6xl'
+                        : 'text-4xl leading-[1.1] tracking-[-0.025em] sm:text-5xl',
+                    eyebrow && 'mt-3',
                 )}
             >
                 {title}

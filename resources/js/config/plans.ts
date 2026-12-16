@@ -23,8 +23,8 @@ export const plans: PlanDetails[] = [
         name: 'Hobby',
         description: 'For side projects and trying flitops on a real server.',
         prices: {
-            usd: { monthly: 0, yearly: 0 },
-            ngn: { monthly: 0, yearly: 0 },
+            usd: { monthly: 2, yearly: 1.6 },
+            ngn: { monthly: 2000, yearly: 1600 },
         },
         highlights: [
             '1 server',
@@ -67,21 +67,22 @@ export const plans: PlanDetails[] = [
     },
 ];
 
-/** What Hobby will cost a month once payments are live. */
-const hobbyLaterPrice: Record<Currency, number> = { usd: 2, ngn: 2000 };
+/** How long a new account can use flitops before choosing a plan. */
+export const trialDays = 30;
 
 /**
- * Shown beside Hobby while it costs nothing. It is free only until payments
- * are live, so nothing should call it free forever.
+ * The trial and what follows it, in one line, so visitors know before they
+ * sign up that flitops is paid after the trial.
  */
-export function freeForNowNote(currency: Currency): string {
-    return `Will be ${formatPrice(hobbyLaterPrice[currency], currency)} a month later`;
+export function trialNote(currency: Currency): string {
+    return `${trialDays}-day free trial, no card required. Then from ${formatPrice(plans[0].prices[currency].monthly, currency)} a month.`;
 }
 
 export function formatPrice(amount: number, currency: Currency): string {
     return new Intl.NumberFormat(currency === 'ngn' ? 'en-NG' : 'en-US', {
         style: 'currency',
         currency: currency.toUpperCase(),
-        maximumFractionDigits: 0,
+        minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+        maximumFractionDigits: 2,
     }).format(amount);
 }

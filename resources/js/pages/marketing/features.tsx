@@ -7,7 +7,7 @@ const featureGroups = [
         id: 'servers',
         title: 'Servers',
         summary:
-            'Provision on your own cloud, or connect any machine you already run.',
+            'Create them in your own cloud account, or connect a machine you already run.',
         items: [
             {
                 title: 'Five ways to get a server',
@@ -45,7 +45,7 @@ const featureGroups = [
         id: 'deployments',
         title: 'Apps and deployments',
         summary:
-            'Push code and let flitops take it from repository to production.',
+            'Push your code. flitops gets it from the repository to production.',
         items: [
             {
                 title: 'Push to deploy',
@@ -83,7 +83,7 @@ const featureGroups = [
         id: 'domains',
         title: 'Domains and SSL',
         summary:
-            'Certificates that issue themselves and renew before anyone notices.',
+            'Certificates that get issued and renewed without you thinking about them.',
         items: [
             {
                 title: 'Automatic certificates',
@@ -105,8 +105,7 @@ const featureGroups = [
     {
         id: 'data',
         title: 'Databases and backups',
-        summary:
-            'The parts of your stack you cannot afford to lose, looked after.',
+        summary: 'The part of your stack you can least afford to lose.',
         items: [
             {
                 title: 'Databases and users',
@@ -133,8 +132,7 @@ const featureGroups = [
     {
         id: 'operations',
         title: 'Processes and operations',
-        summary:
-            'Everything that keeps an application running between deploys.',
+        summary: 'What keeps an app running between deploys.',
         items: [
             {
                 title: 'Queue workers and daemons',
@@ -167,7 +165,7 @@ const featureGroups = [
         id: 'teams',
         title: 'Teams and access',
         summary:
-            'Work together on the same fleet, with the right access for everyone.',
+            'Work on the same servers together, without everyone getting the keys to everything.',
         items: [
             {
                 title: 'Teams and invitations',
@@ -200,19 +198,19 @@ export default function Features() {
             description="Everything flitops does to provision servers, deploy applications, and keep them running."
         >
             <PageHero
-                eyebrow="Features"
-                title="The whole platform, on your own servers"
-                description="Everything you would expect from a managed hosting platform, running on infrastructure you own and pay for directly."
+                lead="Everything a hosting platform does,"
+                point="on servers you own."
+                description="Here is all of it, grouped by the job it does. Every feature works on servers in your own cloud account, which you pay for directly."
             >
                 <nav
                     aria-label="Feature sections"
-                    className="mt-12 flex flex-wrap gap-x-8 gap-y-3 font-medium"
+                    className="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-2"
                 >
                     {featureGroups.map((group) => (
                         <a
                             key={group.id}
                             href={`#${group.id}`}
-                            className="text-muted-foreground transition-colors hover:text-foreground"
+                            className="rounded-full bg-card px-4 py-2 text-sm font-medium shadow-card transition-colors hover:bg-secondary"
                         >
                             {group.title}
                         </a>
@@ -220,37 +218,35 @@ export default function Features() {
                 </nav>
             </PageHero>
 
-            <div className="px-6 lg:px-8">
-                <div className="mx-auto max-w-7xl">
-                    {featureGroups.map((group) => (
-                        <section
-                            key={group.id}
-                            id={group.id}
-                            className="grid scroll-mt-18 gap-10 border-t border-border py-16 sm:py-20 lg:grid-cols-[1fr_2fr] lg:gap-20"
-                        >
-                            <div className="lg:sticky lg:top-28 lg:self-start">
-                                <h2 className="text-3xl font-normal tracking-[-0.02em]">
-                                    {group.title}
-                                </h2>
-                                <p className="mt-4 max-w-sm text-lg leading-relaxed text-muted-foreground">
-                                    {group.summary}
-                                </p>
-                            </div>
-                            <dl className="grid gap-x-10 gap-y-10 sm:grid-cols-2">
-                                {group.items.map((item) => (
-                                    <div key={item.title}>
-                                        <dt className="text-lg font-medium">
-                                            {item.title}
-                                        </dt>
-                                        <dd className="mt-2 leading-relaxed text-muted-foreground">
-                                            {item.description}
-                                        </dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        </section>
-                    ))}
-                </div>
+            <div className="space-y-4 px-3 sm:px-4">
+                {featureGroups.map((group) => (
+                    <section
+                        key={group.id}
+                        id={group.id}
+                        className="mx-auto grid max-w-7xl scroll-mt-22 gap-10 rounded-3xl bg-card p-7 shadow-card sm:p-12 lg:grid-cols-[1fr_2fr] lg:gap-20"
+                    >
+                        <div className="lg:sticky lg:top-28 lg:self-start">
+                            <h2 className="text-3xl font-medium tracking-[-0.02em]">
+                                {group.title}
+                            </h2>
+                            <p className="mt-3 max-w-sm text-lg leading-relaxed text-muted-foreground">
+                                {group.summary}
+                            </p>
+                        </div>
+                        <dl className="grid gap-x-10 gap-y-9 sm:grid-cols-2">
+                            {group.items.map((item) => (
+                                <div key={item.title}>
+                                    <dt className="text-lg font-medium tracking-tight">
+                                        {item.title}
+                                    </dt>
+                                    <dd className="mt-2 leading-relaxed text-muted-foreground">
+                                        {item.description}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                ))}
             </div>
 
             <CallToAction />
