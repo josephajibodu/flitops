@@ -89,7 +89,7 @@ it('marks a site down after two consecutive failures and alerts the team owner',
     expect($this->site->uptime_status)->toBe(UptimeStatus::Down)
         ->and($this->site->uptime_consecutive_failures)->toBe(2)
         ->and($incident)->not->toBeNull()
-        ->and($incident->reason)->toBe('The site responded with a server error (HTTP 502).')
+        ->and($incident->reason)->toBe('The app responded with a server error (HTTP 502).')
         ->and($incident->started_at)->not->toBeNull();
 
     Notification::assertSentToTimes($this->user, SiteWentDown::class, 1);
@@ -179,7 +179,7 @@ it('counts connection errors and timeouts as failures with a plain reason', func
     'dns lookup failed' => ['cURL error 6: Could not resolve host: example.com', "The domain name couldn't be looked up."],
     'connection refused' => ['cURL error 7: Failed to connect to the host: Connection refused', 'The server refused the connection.'],
     'timeout' => ['cURL error 28: Operation timed out after 10001 milliseconds with 0 bytes received', "The server didn't respond within 10 seconds."],
-    'invalid certificate' => ['cURL error 60: SSL certificate problem: certificate has expired', "The site's SSL certificate isn't valid."],
+    'invalid certificate' => ['cURL error 60: SSL certificate problem: certificate has expired', "The app's SSL certificate isn't valid."],
     'unrecognised error' => ['cURL error 99: Something unusual', 'cURL error 99: Something unusual'],
 ]);
 
@@ -205,10 +205,10 @@ it('renders the down and recovery emails', function () {
     $downMail = (new SiteWentDown($incident))->toMail($this->user);
     $recoveredMail = (new SiteRecovered($incident))->toMail($this->user);
 
-    expect($downMail->subject)->toBe("Site down: {$this->site->domain}")
+    expect($downMail->subject)->toBe("App down: {$this->site->domain}")
         ->and($downMail->introLines)->toContain('**Reason:** HTTP 502 response')
         ->and($downMail->actionUrl)->toBe($siteUrl)
-        ->and($recoveredMail->subject)->toBe("Site recovered: {$this->site->domain}")
+        ->and($recoveredMail->subject)->toBe("App recovered: {$this->site->domain}")
         ->and($recoveredMail->introLines)->toContain('It was down for 15 minutes.')
         ->and($recoveredMail->actionUrl)->toBe($siteUrl);
 });

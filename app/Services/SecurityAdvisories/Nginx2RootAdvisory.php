@@ -70,12 +70,12 @@ class Nginx2RootAdvisory implements SecurityAdvisory
 
     public function summary(): string
     {
-        return 'A group of flaws in nginx, the web server that serves your sites, lets anyone on the internet run commands on your server by sending it specially crafted HTTPS traffic. Combined with a separate Linux flaw, an attacker could take full control of the server. Ubuntu has released a fixed nginx; it only protects you once it is installed and nginx is restarted.';
+        return 'A group of flaws in nginx, the web server that serves your apps, lets anyone on the internet run commands on your server by sending it specially crafted HTTPS traffic. Combined with a separate Linux flaw, an attacker could take full control of the server. Ubuntu has released a fixed nginx; it only protects you once it is installed and nginx is restarted.';
     }
 
     public function fixDescription(): string
     {
-        return 'Flitops installs Ubuntu\'s fixed nginx package, checks your nginx configuration still works with it, and then restarts nginx. Your sites stop answering for a few seconds during the restart. Your nginx configuration files are kept as they are. If the configuration check fails, nginx is not restarted and your sites keep running as before.';
+        return 'Flitops installs Ubuntu\'s fixed nginx package, checks your nginx configuration still works with it, and then restarts nginx. Your apps stop answering for a few seconds during the restart. Your nginx configuration files are kept as they are. If the configuration check fails, nginx is not restarted and your apps keep running as before.';
     }
 
     public function referenceUrl(): ?string
@@ -95,7 +95,7 @@ class Nginx2RootAdvisory implements SecurityAdvisory
         $fixedVersion = self::FIXED_VERSIONS[$release] ?? null;
 
         if ($fixedVersion === null) {
-            return SecurityCheckResult::unsupported("This server runs Ubuntu {$release}, which no longer gets this fix for free. Move your sites to a new server on Ubuntu 24.04 or later, or upgrade the server's Ubuntu.");
+            return SecurityCheckResult::unsupported("This server runs Ubuntu {$release}, which no longer gets this fix for free. Move your apps to a new server on Ubuntu 24.04 or later, or upgrade the server's Ubuntu.");
         }
 
         $installedVersion = trim($connection->exec('dpkg-query -W -f=\'${Version}\' nginx 2>/dev/null || true'));
@@ -109,7 +109,7 @@ class Nginx2RootAdvisory implements SecurityAdvisory
         }
 
         if ($this->runningCopyIsReplaced($connection)) {
-            return SecurityCheckResult::needsRestart("The fixed nginx ({$installedVersion}) is installed, but nginx hasn't been restarted since, so the old copy is still the one serving your sites.");
+            return SecurityCheckResult::needsRestart("The fixed nginx ({$installedVersion}) is installed, but nginx hasn't been restarted since, so the old copy is still the one serving your apps.");
         }
 
         return SecurityCheckResult::covered("Nginx {$installedVersion} is installed and running, which includes the fix.");
@@ -129,7 +129,7 @@ class Nginx2RootAdvisory implements SecurityAdvisory
         try {
             $this->run($connection, 'nginx -t 2>&1', 30, $log);
         } catch (SshCommandException $e) {
-            throw new RuntimeException("Nginx's configuration check failed with the new version, so nginx was not restarted and your sites are still running as before.\n{$e->output}", 0, $e);
+            throw new RuntimeException("Nginx's configuration check failed with the new version, so nginx was not restarted and your apps are still running as before.\n{$e->output}", 0, $e);
         }
 
         $this->run($connection, 'systemctl restart nginx', 60, $log);
@@ -169,12 +169,12 @@ class Nginx2RootAdvisory implements SecurityAdvisory
             ],
             [
                 'title' => 'Test the configuration',
-                'explanation' => 'This checks the new nginx still accepts your sites\' settings before anything restarts. You should see "syntax is ok" and "test is successful". If you don\'t, stop here: your sites keep running on the old nginx. Contact support.',
+                'explanation' => 'This checks the new nginx still accepts your apps\' settings before anything restarts. You should see "syntax is ok" and "test is successful". If you don\'t, stop here: your apps keep running on the old nginx. Contact support.',
                 'command' => 'sudo nginx -t',
             ],
             [
                 'title' => 'Restart nginx',
-                'explanation' => 'Until nginx restarts, the old copy stays in memory and keeps serving your sites. A "reload" isn\'t enough: it keeps the old program running. Your sites stop answering for a few seconds.',
+                'explanation' => 'Until nginx restarts, the old copy stays in memory and keeps serving your apps. A "reload" isn\'t enough: it keeps the old program running. Your apps stop answering for a few seconds.',
                 'command' => 'sudo systemctl restart nginx',
             ],
             [

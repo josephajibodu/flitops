@@ -14,7 +14,7 @@ use Illuminate\Database\QueryException;
 
 class TriggerDeploymentAction
 {
-    private const IN_PROGRESS_MESSAGE = 'A deployment is already in progress for this site.';
+    private const IN_PROGRESS_MESSAGE = 'A deployment is already in progress for this app.';
 
     /**
      * Trigger a new deployment for the given site. A webhook passes the
@@ -27,7 +27,7 @@ class TriggerDeploymentAction
     public function execute(Site $site, string $triggeredBy = 'manual', ?User $user = null, ?array $commit = null): Deployment
     {
         if ($site->status === SiteStatus::Isolating) {
-            throw new DeploymentBlockedException('This site is being moved to its own user. Deploy again once that finishes.');
+            throw new DeploymentBlockedException('This app is being moved to its own user. Deploy again once that finishes.');
         }
 
         $inProgress = $site->deployments()

@@ -237,7 +237,7 @@ class FrameworkDetector
             || str_contains($scripts['build'] ?? '', 'next export');
 
         if (! $exportsPlainFiles) {
-            return "This Next.js app isn't set up to export plain files (output: 'export' in its Next.js config). It needs a running Node server, which FlitOps can't provide yet, so the site won't work as it is.";
+            return "This Next.js app isn't set up to export plain files (output: 'export' in its Next.js config). It needs a running Node server, which FlitOps can't provide yet, so the app won't work as it is.";
         }
 
         if (preg_match('/\btrailingSlash\s*:\s*true\b/', $config) !== 1) {

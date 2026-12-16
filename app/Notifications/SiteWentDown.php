@@ -37,7 +37,7 @@ class SiteWentDown extends Notification implements ShouldQueueAfterCommit
 
         $message = (new MailMessage)
             ->error()
-            ->subject("Site down: {$site->domain}")
+            ->subject("App down: {$site->domain}")
             ->line("**{$site->domain}** on **{$server->name}** is not responding.")
             ->line("**Reason:** {$this->incident->reason}");
 
@@ -51,7 +51,7 @@ class SiteWentDown extends Notification implements ShouldQueueAfterCommit
         }
 
         return $message
-            ->action('View Site', route('servers.sites.show', [$server->team, $server, $site]))
+            ->action('View App', route('servers.sites.show', [$server->team, $server, $site]))
             ->line("You'll get another email when it's back up.");
     }
 }

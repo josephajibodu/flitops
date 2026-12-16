@@ -50,10 +50,10 @@ class SiteDomainController extends Controller
 
         if ($existing) {
             $message = $existing->site_id === $site->id
-                ? 'That domain is already added to this site.'
+                ? 'That domain is already added to this app.'
                 : ($existing->site->server_id === $server->id
-                    ? 'That domain has already been added to a site on this server.'
-                    : 'That domain is already in use by another site.');
+                    ? 'That domain has already been added to an app on this server.'
+                    : 'That domain is already in use by another app.');
 
             return response()->json(['message' => $message], 422);
         }

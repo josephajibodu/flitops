@@ -83,12 +83,12 @@ class PhpAfterShellAdvisory implements SecurityAdvisory
 
     public function summary(): string
     {
-        return 'PHP has fixed a group of serious flaws. The worst, called phpAfterShell, is in the way PHP saves visitors\' sessions to files: on a site that uses PHP\'s built-in sessions, an attacker may be able to run their own code on your server. Other flaws fixed at the same time affect PHP-FPM, the part of PHP that runs your sites. Your server\'s automatic security updates don\'t cover PHP, because it comes from a separate package source, so it stays unprotected until it is upgraded and PHP-FPM is restarted.';
+        return 'PHP has fixed a group of serious flaws. The worst, called phpAfterShell, is in the way PHP saves visitors\' sessions to files: on an app that uses PHP\'s built-in sessions, an attacker may be able to run their own code on your server. Other flaws fixed at the same time affect PHP-FPM, the part of PHP that runs your apps. Your server\'s automatic security updates don\'t cover PHP, because it comes from a separate package source, so it stays unprotected until it is upgraded and PHP-FPM is restarted.';
     }
 
     public function fixDescription(): string
     {
-        return 'Flitops upgrades the PHP packages already on your server, for every PHP version installed, and adds no new ones. It then checks each version\'s PHP-FPM configuration still works and restarts PHP-FPM. Your sites stop answering for a few seconds during each restart. Your PHP settings and configuration files are kept as they are. If a configuration check fails, Flitops stops without restarting that PHP version, so it keeps running as before.';
+        return 'Flitops upgrades the PHP packages already on your server, for every PHP version installed, and adds no new ones. It then checks each version\'s PHP-FPM configuration still works and restarts PHP-FPM. Your apps stop answering for a few seconds during each restart. Your PHP settings and configuration files are kept as they are. If a configuration check fails, Flitops stops without restarting that PHP version, so it keeps running as before.';
     }
 
     public function referenceUrl(): ?string
@@ -137,7 +137,7 @@ class PhpAfterShellAdvisory implements SecurityAdvisory
 
         if ($notRestarted !== []) {
             return SecurityCheckResult::needsRestart(sprintf(
-                'The fixed PHP is installed, but PHP-FPM %s hasn\'t been restarted since, so the old copy is still the one running your sites.',
+                'The fixed PHP is installed, but PHP-FPM %s hasn\'t been restarted since, so the old copy is still the one running your apps.',
                 $this->listVersions($notRestarted),
             ));
         }
@@ -169,7 +169,7 @@ class PhpAfterShellAdvisory implements SecurityAdvisory
             try {
                 $this->run($connection, "php-fpm{$phpVersion} -t 2>&1", 30, $log);
             } catch (SshCommandException $e) {
-                throw new RuntimeException("PHP-FPM {$phpVersion}'s configuration check failed with the new version, so it was not restarted and your sites are still running as before.\n{$e->output}", 0, $e);
+                throw new RuntimeException("PHP-FPM {$phpVersion}'s configuration check failed with the new version, so it was not restarted and your apps are still running as before.\n{$e->output}", 0, $e);
             }
 
             $this->run($connection, "systemctl restart php{$phpVersion}-fpm", 60, $log);
@@ -211,12 +211,12 @@ class PhpAfterShellAdvisory implements SecurityAdvisory
             ],
             [
                 'title' => 'Test the PHP-FPM configuration',
-                'explanation' => "This checks the new PHP still accepts your settings before anything restarts. You should see \"test is successful\". Run it for each PHP version on the server, changing {$phpVersion} to the version. If it fails, stop here: your sites keep running as before. Contact support.",
+                'explanation' => "This checks the new PHP still accepts your settings before anything restarts. You should see \"test is successful\". Run it for each PHP version on the server, changing {$phpVersion} to the version. If it fails, stop here: your apps keep running as before. Contact support.",
                 'command' => "sudo php-fpm{$phpVersion} -t",
             ],
             [
                 'title' => 'Restart PHP-FPM',
-                'explanation' => "Until PHP-FPM restarts, the old copy stays in memory and keeps running your sites. Run it for each PHP version, changing {$phpVersion} to the version. Your sites stop answering for a few seconds.",
+                'explanation' => "Until PHP-FPM restarts, the old copy stays in memory and keeps running your apps. Run it for each PHP version, changing {$phpVersion} to the version. Your apps stop answering for a few seconds.",
                 'command' => "sudo systemctl restart php{$phpVersion}-fpm",
             ],
             [

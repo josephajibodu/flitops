@@ -78,7 +78,7 @@ class EmailPreviews
             ],
             'site-went-down' => [
                 'group' => 'Sites',
-                'name' => 'Site down',
+                'name' => 'App down',
                 'notification' => new SiteWentDown(self::incident($site), [
                     '2026/11/12 09:41:07 [error] 1432#1432: *8812 connect() to unix:/run/php/php8.4-fpm.sock failed (111: Connection refused) while connecting to upstream, request: "GET / HTTP/2.0"',
                     '2026/11/12 09:41:09 [error] 1432#1432: *8815 connect() to unix:/run/php/php8.4-fpm.sock failed (111: Connection refused) while connecting to upstream, request: "GET /checkout HTTP/2.0"',
@@ -86,7 +86,7 @@ class EmailPreviews
             ],
             'site-recovered' => [
                 'group' => 'Sites',
-                'name' => 'Site recovered',
+                'name' => 'App recovered',
                 'notification' => new SiteRecovered(self::incident($site, resolved: true)),
             ],
             'site-web-server-sync-failed' => [
@@ -189,7 +189,7 @@ class EmailPreviews
         return (new SiteIncident)
             ->forceFill([
                 'id' => 1,
-                'reason' => 'The site returned HTTP 502 (Bad Gateway).',
+                'reason' => 'The app returned HTTP 502 (Bad Gateway).',
                 'started_at' => now()->subMinutes(14),
                 'resolved_at' => $resolved ? now() : null,
             ])

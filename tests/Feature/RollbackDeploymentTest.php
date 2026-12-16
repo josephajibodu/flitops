@@ -63,7 +63,7 @@ it('cannot roll back to a deployment from another site', function () {
     $target = Deployment::factory()->finished()->forSite($otherSite)->create();
 
     expect(fn () => (new RollbackDeploymentAction)->execute($this->site, $target))
-        ->toThrow(DeploymentBlockedException::class, 'does not belong to this site');
+        ->toThrow(DeploymentBlockedException::class, 'does not belong to this app');
 
     Queue::assertNotPushed(RollbackSiteJob::class);
 });

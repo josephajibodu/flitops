@@ -123,9 +123,9 @@ describe('switching Octane on and off', function () {
             $test->user->forceFill(['plan' => Plan::Hobby])->save();
 
             return octaneSite($test->server);
-        }, 'Running a site on Laravel Octane needs the Pro or Team plan.'],
-        'not a Laravel site' => [fn ($test) => octaneSite($test->server, ['project_type' => ProjectType::Symfony]), 'Octane is only available for Laravel sites.'],
-        'never deployed' => [fn ($test) => octaneSite($test->server, ['status' => SiteStatus::Provisioned]), 'Deploy the site once before switching Octane on.'],
+        }, 'Running an app on Laravel Octane needs the Pro or Team plan.'],
+        'not a Laravel site' => [fn ($test) => octaneSite($test->server, ['project_type' => ProjectType::Symfony]), 'Octane is only available for Laravel apps.'],
+        'never deployed' => [fn ($test) => octaneSite($test->server, ['status' => SiteStatus::Provisioned]), 'Deploy the app once before switching Octane on.'],
     ]);
 
     it('does nothing when Octane is already set the way the form asks', function (array $attributes, ?string $octaneServer) {
@@ -193,7 +193,7 @@ describe('the Octane process on the Processes page', function () {
                 'user' => $site->systemUser(),
                 'numprocs' => 1,
             ])
-            ->assertSessionHas('error', "This process is managed by the site's Octane setting. Switch Octane off in the site's settings to remove it.");
+            ->assertSessionHas('error', "This process is managed by the app's Octane setting. Switch Octane off in the app's settings to remove it.");
 
         expect($worker->fresh()->name)->toBe('Octane');
         Queue::assertNotPushed(UpdateWorkerJob::class);
@@ -205,7 +205,7 @@ describe('the Octane process on the Processes page', function () {
 
         $this->actingAs($this->user)
             ->delete(route('servers.workers.destroy', [$this->team, $this->server, $worker]))
-            ->assertSessionHas('error', "This process is managed by the site's Octane setting. Switch Octane off in the site's settings to remove it.");
+            ->assertSessionHas('error', "This process is managed by the app's Octane setting. Switch Octane off in the app's settings to remove it.");
 
         expect($worker->fresh()->status)->toBe(WorkerStatus::Pending);
         Queue::assertNotPushed(DestroyWorkerJob::class);

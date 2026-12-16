@@ -167,7 +167,7 @@ class ZeroDowntimeDeploymentStrategy implements DeploymentStrategy
             }
 
             if (str_starts_with($releaseRelative, '.env')) {
-                $lines[] = "if [ ! -e '{$sharedAbsolute}' ]; then echo \"[ERROR] {$sharedAbsolute} is missing. Save the site's environment before deploying.\"; exit 1; fi";
+                $lines[] = "if [ ! -e '{$sharedAbsolute}' ]; then echo \"[ERROR] {$sharedAbsolute} is missing. Save the app's environment before deploying.\"; exit 1; fi";
             }
 
             $lines[] = "if [ -e '{$sharedAbsolute}' ]; then rm -rf \"{$app}/{$releaseRelative}\" && ln -sfn '{$sharedAbsolute}' \"{$app}/{$releaseRelative}\"; fi";

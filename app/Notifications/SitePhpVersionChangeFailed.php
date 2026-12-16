@@ -39,7 +39,7 @@ class SitePhpVersionChangeFailed extends Notification implements ShouldQueueAfte
                 ? " Its PHP version has been set back to {$this->restoredPhpVersion}."
                 : ''))
             ->line("**Error:** {$this->errorMessage}")
-            ->action('View Site Settings', route('servers.sites.edit', [$server->team, $server, $this->site]))
+            ->action('View App Settings', route('servers.sites.edit', [$server->team, $server, $this->site]))
             ->line('Once the cause is fixed, change the PHP version again to retry.');
     }
 }

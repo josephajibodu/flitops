@@ -84,7 +84,7 @@ class CheckSiteUptimeJob implements ShouldBeUnique, ShouldQueue
         }
 
         return $response->serverError()
-            ? "The site responded with a server error (HTTP {$response->status()})."
+            ? "The app responded with a server error (HTTP {$response->status()})."
             : null;
     }
 
@@ -103,7 +103,7 @@ class CheckSiteUptimeJob implements ShouldBeUnique, ShouldQueue
             7 => 'The server refused the connection. The web server (Nginx) may be stopped, or a firewall may be blocking it.',
             28 => "The server didn't respond within 10 seconds.",
             35 => "A secure (HTTPS) connection couldn't be set up with the server.",
-            51, 60 => "The site's SSL certificate isn't valid. It may have expired or may not cover this domain.",
+            51, 60 => "The app's SSL certificate isn't valid. It may have expired or may not cover this domain.",
             52 => 'The server closed the connection without sending a response.',
             56 => 'The connection to the server was cut off part-way through.',
             default => $message,

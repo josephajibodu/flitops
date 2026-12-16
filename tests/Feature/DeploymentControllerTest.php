@@ -81,7 +81,7 @@ it('redirects back with an error instead of failing when a deployment is already
         ->post(storeDeploymentUrl($this->team, $this->server, $this->site));
 
     $response->assertRedirect();
-    $response->assertSessionHas('error', 'A deployment is already in progress for this site.');
+    $response->assertSessionHas('error', 'A deployment is already in progress for this app.');
 
     expect($this->site->deployments()->count())->toBe(1);
     Queue::assertNotPushed(DeploySiteJob::class);

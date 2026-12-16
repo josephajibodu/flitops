@@ -97,7 +97,7 @@ BASH;
         $worker = $site->servingWorker;
 
         if ($worker === null) {
-            throw new RuntimeException('The Octane process for this site is missing.');
+            throw new RuntimeException('The Octane process for this app is missing.');
         }
 
         $connection = $sshService->connect($site->server);
@@ -107,7 +107,7 @@ BASH;
             $installed = trim($connection->exec($site->commandAsSystemUser("test -d {$package} && echo yes || true"), 15)) === 'yes';
 
             if (! $installed) {
-                throw new RuntimeException("The site's code doesn't include Laravel Octane. Run \"composer require laravel/octane\" in the project, deploy, then switch Octane on again.");
+                throw new RuntimeException("The app's code doesn't include Laravel Octane. Run \"composer require laravel/octane\" in the project, deploy, then switch Octane on again.");
             }
 
             $connection->exec('sudo bash -c '.$this->escapeForShell(self::INSTALL_FRANKENPHP), 300);
@@ -124,7 +124,7 @@ BASH;
             try {
                 $connection->exec('bash -c '.$this->escapeForShell($this->waitForPortScript($site->app_port)), 60);
             } catch (SshCommandException) {
-                throw new RuntimeException("Octane didn't start. Open the site's Processes page and read the Octane process's log.");
+                throw new RuntimeException("Octane didn't start. Open the app's Processes page and read the Octane process's log.");
             }
 
             $site->server->webServer()->syncSite($site, $connection);

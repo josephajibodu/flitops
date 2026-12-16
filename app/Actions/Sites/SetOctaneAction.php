@@ -48,7 +48,7 @@ class SetOctaneAction
         }
 
         if ($site->project_type !== ProjectType::Laravel) {
-            throw new RuntimeException('Octane is only available for Laravel sites.');
+            throw new RuntimeException('Octane is only available for Laravel apps.');
         }
 
         if (! $server->isReady()) {
@@ -56,7 +56,7 @@ class SetOctaneAction
         }
 
         if ($site->status !== SiteStatus::Deployed) {
-            throw new RuntimeException('Deploy the site once before switching Octane on.');
+            throw new RuntimeException('Deploy the app once before switching Octane on.');
         }
 
         DB::transaction(function () use ($site, $server, $octaneServer): void {
@@ -110,6 +110,6 @@ class SetOctaneAction
             }
         }
 
-        throw new RuntimeException('This server has no free port left for another Octane site.');
+        throw new RuntimeException('This server has no free port left for another Octane app.');
     }
 }

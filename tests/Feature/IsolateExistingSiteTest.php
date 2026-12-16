@@ -380,8 +380,8 @@ it('refuses to start a conversion the site is not ready for', function (Closure 
 
     Queue::assertNotPushed(IsolateSiteJob::class);
 })->with([
-    'already isolated' => [fn (Site $site) => $site->update(['system_user' => 'example_com']), 'This site is already isolated.'],
-    'still installing' => [fn (Site $site) => $site->update(['status' => SiteStatus::Installing]), 'Only a site that is set up and not busy can be isolated. Wait for the current task to finish and try again.'],
+    'already isolated' => [fn (Site $site) => $site->update(['system_user' => 'example_com']), 'This app is already isolated.'],
+    'still installing' => [fn (Site $site) => $site->update(['status' => SiteStatus::Installing]), 'Only an app that is set up and not busy can be isolated. Wait for the current task to finish and try again.'],
     'deploying' => [fn (Site $site) => Deployment::factory()->forSite($site)->create(['status' => DeploymentStatus::Running]), 'A deployment is running. Try again once it finishes.'],
 ]);
 
@@ -391,7 +391,7 @@ it('refuses to deploy while the site is being isolated', function () {
 
     $this->actingAs($this->user)
         ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments")
-        ->assertSessionHas('error', 'This site is being moved to its own user. Deploy again once that finishes.');
+        ->assertSessionHas('error', 'This app is being moved to its own user. Deploy again once that finishes.');
 
     expect($this->site->deployments()->count())->toBe(0);
 });

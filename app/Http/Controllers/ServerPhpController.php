@@ -189,7 +189,7 @@ class ServerPhpController extends Controller
         }
 
         $message = $upgradeSites
-            ? "Default PHP version set to {$version} and all sites are being updated."
+            ? "Default PHP version set to {$version} and all apps are being updated."
             : "Default PHP version set to {$version}.";
 
         return redirect()

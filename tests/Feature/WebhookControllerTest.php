@@ -105,7 +105,7 @@ it('skips deployment when auto_deploy is disabled', function () {
     $body = json_encode(githubPayload());
     $response = $this->postJson('/webhook/'.$site->webhook_secret, githubPayload(), githubHeaders($body, $site->webhook_secret));
 
-    $response->assertOk()->assertJson(['message' => 'Auto-deploy is disabled for this site.']);
+    $response->assertOk()->assertJson(['message' => 'Auto-deploy is disabled for this app.']);
     expect(Deployment::count())->toBe(0);
 });
 
@@ -371,7 +371,7 @@ it('does not keep a push waiting when the site is blocked for another reason', f
 
     $body = json_encode(githubPayload());
     $this->postJson('/webhook/'.$site->webhook_secret, githubPayload(), githubHeaders($body, $site->webhook_secret))
-        ->assertOk()->assertJson(['message' => 'This site is being moved to its own user. Deploy again once that finishes.']);
+        ->assertOk()->assertJson(['message' => 'This app is being moved to its own user. Deploy again once that finishes.']);
 
     expect($site->fresh()->push_waiting_at)->toBeNull();
 });

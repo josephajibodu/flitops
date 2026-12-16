@@ -40,7 +40,7 @@ class WildcardCertificateExpiring extends Notification implements ShouldQueueAft
             ? (new MailMessage)
                 ->error()
                 ->subject("Wildcard certificate expired: {$this->domain}")
-                ->line("The wildcard certificate `{$this->domain}` expired on {$expiryDate}. Free-domain sites get a security warning until it's replaced.")
+                ->line("The wildcard certificate `{$this->domain}` expired on {$expiryDate}. Free-domain apps get a security warning until it's replaced.")
             : (new MailMessage)
                 ->level('warning')
                 ->subject("Wildcard certificate expiring soon: {$this->domain}")

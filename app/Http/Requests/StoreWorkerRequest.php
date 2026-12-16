@@ -52,7 +52,7 @@ class StoreWorkerRequest extends FormRequest
         return [
             'name.required' => 'Please enter a worker name.',
             'command.required' => 'Please enter the command to run.',
-            'site_id.exists' => 'The selected site does not belong to this server.',
+            'site_id.exists' => 'The selected app does not belong to this server.',
             'user.required' => 'Please specify the user to run the worker as.',
         ];
     }

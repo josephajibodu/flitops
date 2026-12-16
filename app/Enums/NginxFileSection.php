@@ -23,9 +23,9 @@ enum NginxFileSection: string
     public function description(): string
     {
         return match ($this) {
-            self::Main => 'Written by flitops from the site\'s settings. Read-only.',
-            self::Server => 'Rules for this site: headers, redirects, upload limits, proxied paths.',
-            self::After => 'Advanced: definitions that sit beside the site, or extra site blocks.',
+            self::Main => 'Written by flitops from the app\'s settings. Read-only.',
+            self::Server => 'Rules for this app: headers, redirects, upload limits, proxied paths.',
+            self::After => 'Advanced: definitions that sit beside the app, or extra site blocks.',
         };
     }
 

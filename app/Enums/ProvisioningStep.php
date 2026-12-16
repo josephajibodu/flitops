@@ -44,7 +44,7 @@ enum ProvisioningStep: int
             self::ConfiguringSwap => 'Setting up swap space for better memory management.',
             self::InstallingBaseDependencies => 'Installing the basic dependencies required to provision your server. It will be updated to the latest Ubuntu patch version.',
             self::InstallingPhp => 'PHP will be installed along with common extensions required for Laravel applications.',
-            self::InstallingWebServer => 'Nginx or Caddy will be installed and set up to serve your PHP sites.',
+            self::InstallingWebServer => 'Nginx or Caddy will be installed and set up to serve your PHP apps.',
             self::InstallingDatabase => 'Installing and configuring your selected database server.',
             self::InstallingRedis => 'Redis will be installed for caching and queues.',
             self::MakingFinalTouches => 'Installing Composer, Node.js, Supervisor, and configuring the firewall.',

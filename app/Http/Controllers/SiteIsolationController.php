@@ -25,6 +25,6 @@ class SiteIsolationController extends Controller
             return back()->withErrors(['isolate' => $e->getMessage()]);
         }
 
-        return back()->with('success', 'Moving the site to its own user. It may be unavailable for a few seconds.');
+        return back()->with('success', 'Moving the app to its own user. It may be unavailable for a few seconds.');
     }
 }

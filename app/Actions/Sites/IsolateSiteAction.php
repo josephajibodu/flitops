@@ -104,15 +104,15 @@ class IsolateSiteAction
     public function trigger(Site $site): void
     {
         if ($site->isIsolated()) {
-            throw new RuntimeException('This site is already isolated.');
+            throw new RuntimeException('This app is already isolated.');
         }
 
         if (! in_array($site->status, [SiteStatus::Provisioned, SiteStatus::Deployed], true)) {
-            throw new RuntimeException('Only a site that is set up and not busy can be isolated. Wait for the current task to finish and try again.');
+            throw new RuntimeException('Only an app that is set up and not busy can be isolated. Wait for the current task to finish and try again.');
         }
 
         if (! $site->server->isReady()) {
-            throw new RuntimeException("The server isn't connected right now, so the site can't be isolated.");
+            throw new RuntimeException("The server isn't connected right now, so the app can't be isolated.");
         }
 
         $deploymentInProgress = $site->deployments()
@@ -164,7 +164,7 @@ class IsolateSiteAction
             $this->site->refresh();
             $this->site->update([
                 'status' => $previousStatus,
-                'error_message' => 'Isolating this site failed, so it was put back as it was: '.$site->server->redactSecrets($e->getMessage()),
+                'error_message' => 'Isolating this app failed, so it was put back as it was: '.$site->server->redactSecrets($e->getMessage()),
             ]);
 
             throw $e;
@@ -472,7 +472,7 @@ class IsolateSiteAction
         ))) === 'yes';
 
         if ($filesStillMoved) {
-            throw new RuntimeException("The site's files are still in {$this->newRoot}, so user {$this->systemUser} was kept.");
+            throw new RuntimeException("The app's files are still in {$this->newRoot}, so user {$this->systemUser} was kept.");
         }
 
         $this->isolation->deleteUser($this->connection, $this->systemUser, $this->site->ulid);
