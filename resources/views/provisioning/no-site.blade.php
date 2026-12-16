@@ -10,7 +10,7 @@
 
         <h1>Nothing deployed here. <span>Yet.</span></h1>
 
-        <p class="lead">This server is up and running, but none of its apps are set up to answer at this address.</p>
+        <p class="lead">This server is up and running, but none of its sites are set up to answer at this address.</p>
 
         <section class="owner">
             <h2>Is this your server?</h2>

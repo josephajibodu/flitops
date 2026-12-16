@@ -1087,7 +1087,7 @@ export default function SitesCreate({
                         {selectedFramework?.projectType === 'html' && (
                             <FormSection
                                 title="Single-page app"
-                                description="For React, Vue, Angular and similar apps. Any URL that isn't a file loads index.html, so opening or refreshing a page inside the app works. Leave it off for apps with a file for each page."
+                                description="For React, Vue, Angular and similar apps. Any URL that isn't a file loads index.html, so opening or refreshing a page inside the app works. Leave it off for sites with a file for each page."
                                 action={
                                     <Switch
                                         aria-label="Single-page app"
