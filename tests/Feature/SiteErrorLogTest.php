@@ -67,7 +67,6 @@ it('shows the last lines of the site\'s error log', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('sites/logs/index')
             ->where('webServer', 'Nginx')
-            ->where('errorLogAvailable', true)
             ->missing('errorLog')
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
                 ->where('errorLog.lines', ['first error', 'upstream sent too big header'])
@@ -96,23 +95,40 @@ it('says the error log could not be read when the server is unreachable', functi
         );
 });
 
-it('marks the error log unavailable on Caddy without connecting to the server', function () {
+it('shows Caddy\'s errors and PHP messages for the site\'s own domains from the journal', function () {
     $this->server->update(['web_server' => 'caddy']);
+    $site = Site::factory()->forServer($this->server)->create(['domain' => 'myapp.com']);
 
+    $journal = implode("\n", [
+        '{"level":"error","ts":1797415200.5,"logger":"http.log.error","msg":"dialing backend: dial unix /run/php/php8.4-fpm.sock: connect: no such file or directory","request":{"method":"GET","host":"myapp.com","uri":"/"},"status":502}',
+        '{"level":"error","ts":1797415201,"logger":"http.log.error","msg":"not this app","request":{"method":"GET","host":"notmyapp.com","uri":"/"},"status":502}',
+        '{"level":"info","ts":1797415202,"logger":"tls.obtain","msg":"certificate obtained successfully","identifier":"myapp.com"}',
+        'not json mentioning myapp.com',
+        '{"level":"error","ts":1797415203,"logger":"http.reverse_proxy.transport.fastcgi","msg":"stderr","request":{"method":"POST","host":"www.myapp.com:443","uri":"/checkout"},"body":"PHP message: PHP Fatal error:  Uncaught Error in /app/index.php:3\n"}',
+        '{"level":"error","ts":1797415204,"logger":"tls.obtain","msg":"could not get certificate from issuer","identifier":"myapp.com","error":"DNS problem: NXDOMAIN"}',
+    ]);
+
+    $commands = [];
     $sshService = Mockery::mock(SshService::class);
-    $sshService->shouldNotReceive('connect');
+    $sshService->shouldReceive('connect')->once()->andReturn(errorLogConnection($commands, $journal));
     $this->app->instance(SshService::class, $sshService);
 
     $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/logs")
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/logs")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('webServer', 'Caddy')
-            ->where('errorLogAvailable', false)
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
-                ->where('errorLog.lines', [])
+                ->where('errorLog.lines', [
+                    '2026/12/16 10:00:00 [error] GET myapp.com/ 502 dialing backend: dial unix /run/php/php8.4-fpm.sock: connect: no such file or directory',
+                    '2026/12/16 10:00:03 [error] POST www.myapp.com:443/checkout PHP message: PHP Fatal error:  Uncaught Error in /app/index.php:3',
+                    '2026/12/16 10:00:04 [error] could not get certificate from issuer: DNS problem: NXDOMAIN',
+                ])
+                ->where('errorLog.failed', false)
             )
         );
+
+    expect($commands)->toBe(["sudo journalctl -u caddy -o cat --no-pager -n 20000 | grep -F -e 'myapp.com' | tail -n 500"]);
 });
 
 it('does not show the logs of a site on another team\'s server', function () {

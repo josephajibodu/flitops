@@ -75,6 +75,15 @@ interface WebServerContract
     public function errorLogPath(string $siteUlid): ?string;
 
     /**
+     * The last errors the web server logged for one site, oldest first.
+     * Empty when nothing has been logged yet. Throws when the server can't
+     * be reached.
+     *
+     * @return array<int, string>
+     */
+    public function recentErrorLogLines(SshConnection $connection, Site $site, int $lines): array;
+
+    /**
      * Folder holding a domain's certificate and key when flitops installs them
      * (custom-domain certificates from certbot, and the free-domain wildcard).
      */

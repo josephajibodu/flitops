@@ -109,9 +109,12 @@ CADDY;
 
         // resolve_root_symlink makes PHP see the real release folder behind
         // `current`, so a deploy's new code is picked up (like $realpath_root in Nginx).
+        // capture_stderr logs PHP's error messages, which Caddy otherwise
+        // drops, so they show on the app's Logs page.
         $php = <<<CADDY
 	php_fastcgi unix/{$socket} {
 		resolve_root_symlink
+		capture_stderr
 	}
 	file_server
 CADDY;

@@ -27,7 +27,6 @@ interface Props {
     server: { data: { id: number; name: string } };
     site: { data: Site & { server?: { id: number; name: string } } };
     webServer: 'Nginx' | 'Caddy';
-    errorLogAvailable: boolean;
     errorLog?: ErrorLog;
 }
 
@@ -35,7 +34,6 @@ export default function SiteLogsIndex({
     server: serverProp,
     site: siteProp,
     webServer,
-    errorLogAvailable,
     errorLog,
 }: Props) {
     const { currentTeam } = usePage<SharedData>().props;
@@ -95,39 +93,31 @@ export default function SiteLogsIndex({
                         <div className="space-y-1.5">
                             <CardTitle>{webServer} error log</CardTitle>
                             <CardDescription>
-                                The last 100 lines {webServer} logged for this
-                                app, newest at the bottom. Look here first when
-                                it shows a 502 or 500 error.
+                                The last 100 errors {webServer} logged for this
+                                app, newest at the bottom. PHP errors show here
+                                too. Look here first when it shows a 502 or 500
+                                error.
                             </CardDescription>
                         </div>
-                        {errorLogAvailable && (
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={handleRefresh}
-                                disabled={isRefreshing}
-                            >
-                                <ArrowsClockwiseIcon
-                                    className={`mr-1.5 h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
-                                />
-                                Refresh
-                            </Button>
-                        )}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleRefresh}
+                            disabled={isRefreshing}
+                        >
+                            <ArrowsClockwiseIcon
+                                className={`mr-1.5 h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
+                            />
+                            Refresh
+                        </Button>
                     </CardHeader>
                     <CardContent>
-                        {errorLogAvailable ? (
-                            <Deferred
-                                data="errorLog"
-                                fallback={<ErrorLogSkeleton />}
-                            >
-                                <ErrorLogLines errorLog={errorLog} />
-                            </Deferred>
-                        ) : (
-                            <EmptyState
-                                title={`Not available on ${webServer}`}
-                                description={`${webServer} logs errors for every app on the server together, so they can't be shown per app.`}
-                            />
-                        )}
+                        <Deferred
+                            data="errorLog"
+                            fallback={<ErrorLogSkeleton />}
+                        >
+                            <ErrorLogLines errorLog={errorLog} />
+                        </Deferred>
                     </CardContent>
                 </Card>
             </div>
