@@ -227,7 +227,7 @@ function MembersCard({
     return (
         <SettingsSection
             title="Members"
-            description="People who can access this team’s servers and sites."
+            description="People who can access this team’s servers and apps."
             headerAction={
                 canInvite &&
                 (membersLock ? (

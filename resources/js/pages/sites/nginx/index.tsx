@@ -756,8 +756,8 @@ export default function SiteNginxIndex({
                         <DialogTitle>New {webServer} file</DialogTitle>
                         <DialogDescription>
                             flitops checks the file before applying it. If{' '}
-                            {webServer} rejects it, nothing changes on your
-                            site.
+                            {webServer} rejects it, nothing changes for your
+                            app.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">

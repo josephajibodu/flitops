@@ -226,7 +226,7 @@ class IsolateSiteAction
         )));
 
         if ($where === 'unknown') {
-            throw new RuntimeException("Couldn't tell where the site's files are: expected exactly one of {$this->oldRoot} and {$this->newRoot}.");
+            throw new RuntimeException("Couldn't tell where the app's files are: expected exactly one of {$this->oldRoot} and {$this->newRoot}.");
         }
 
         if ($where === 'old') {

@@ -96,8 +96,8 @@ export default function SiteLogsIndex({
                             <CardTitle>{webServer} error log</CardTitle>
                             <CardDescription>
                                 The last 100 lines {webServer} logged for this
-                                site, newest at the bottom. Look here first when
-                                the app shows a 502 or 500 error.
+                                app, newest at the bottom. Look here first when
+                                it shows a 502 or 500 error.
                             </CardDescription>
                         </div>
                         {errorLogAvailable && (

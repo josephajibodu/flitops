@@ -131,7 +131,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                         title="No apps yet"
                         description={
                             canManageSites
-                                ? 'Deploy an app from a Git repository, or start from a blank site.'
+                                ? 'Deploy an app from a Git repository, or start from a blank app.'
                                 : 'Apps added to this server will appear here.'
                         }
                         points={[
@@ -160,7 +160,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                         <SearchInput
                             value={search}
                             onChange={setSearch}
-                            placeholder="Search sites..."
+                            placeholder="Search apps..."
                             aria-label="Search apps"
                         />
 

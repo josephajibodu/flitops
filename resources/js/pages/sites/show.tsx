@@ -131,7 +131,7 @@ export default function SitesShow({
                 <Head title="App" />
                 <div className="flex h-full flex-1 flex-col items-center justify-center gap-4 p-4">
                     <p className="text-sm text-muted-foreground">
-                        Loading site...
+                        Loading app...
                     </p>
                 </div>
             </AppLayout>
@@ -366,7 +366,7 @@ export default function SitesShow({
                                     </p>
                                     <p className="text-red-700 dark:text-red-300">
                                         {siteData.error_message ??
-                                            'An unexpected error occurred while creating this site.'}
+                                            'An unexpected error occurred while creating this app.'}
                                     </p>
                                 </div>
                                 {siteData.creation_failed &&
@@ -728,7 +728,7 @@ export default function SitesShow({
                                     <div className="space-y-1">
                                         <CardTitle>Deployments</CardTitle>
                                         <CardDescription>
-                                            Recent deployments for this site.
+                                            Recent deployments for this app.
                                         </CardDescription>
                                     </div>
                                     {deployments.length > 0 && (
@@ -849,7 +849,7 @@ export default function SitesShow({
                                 <div className="space-y-1">
                                     <CardTitle>Workers</CardTitle>
                                     <CardDescription>
-                                        Supervisor-style workers for this site.
+                                        Supervisor-style workers for this app.
                                     </CardDescription>
                                 </div>
                                 <Table>
@@ -916,7 +916,7 @@ export default function SitesShow({
                                 <div className="space-y-1">
                                     <CardTitle>Cron jobs</CardTitle>
                                     <CardDescription>
-                                        Scheduled cron jobs for this site.
+                                        Scheduled cron jobs for this app.
                                     </CardDescription>
                                 </div>
                                 <Table>

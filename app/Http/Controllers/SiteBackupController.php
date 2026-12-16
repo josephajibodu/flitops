@@ -32,7 +32,7 @@ class SiteBackupController extends Controller
         if (! $site->usesSqlite()) {
             return redirect()
                 ->back()
-                ->with('error', 'Only sites using SQLite can be backed up here.');
+                ->with('error', 'Only apps using SQLite can be backed up here.');
         }
 
         $schedule = $site->backupSchedule;

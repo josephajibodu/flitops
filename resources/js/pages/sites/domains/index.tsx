@@ -227,7 +227,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                     <SheetHeader>
                         <SheetTitle>Add {addForm.data.hostname || 'domain'}</SheetTitle>
                         <SheetDescription>
-                            This hostname will route to your site. Choose wildcard and www handling below.
+                            This hostname will route to your app. Choose wildcard and www handling below.
                         </SheetDescription>
                     </SheetHeader>
 

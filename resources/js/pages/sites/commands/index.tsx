@@ -179,7 +179,7 @@ export default function SiteCommandsIndex({
             href: teamPath(`/servers/${serverId}`),
         },
         {
-            title: site?.domain ?? 'Site',
+            title: site?.domain ?? 'App',
             href: teamPath(`/servers/${serverId}/apps/${siteId}`),
         },
         {
@@ -258,7 +258,7 @@ export default function SiteCommandsIndex({
                 String(siteId ?? ''),
             )}
         >
-            <Head title={`Commands - ${site?.domain ?? 'Site'}`} />
+            <Head title={`Commands - ${site?.domain ?? 'App'}`} />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <div className="flex items-start justify-between gap-4">
@@ -470,7 +470,7 @@ export default function SiteCommandsIndex({
                         <span className="h-3 w-3 shrink-0 rounded-full bg-yellow-500/80" />
                         <span className="h-3 w-3 shrink-0 rounded-full bg-green-500/80" />
                         <DialogTitle className="ml-2 truncate font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                            {site?.domain ?? 'site'}
+                            {site?.domain ?? 'app'}
                         </DialogTitle>
                     </DialogHeader>
                     <div className="max-h-[70vh] min-h-[280px] overflow-y-auto p-4 font-mono text-[13px] leading-relaxed text-zinc-900 dark:text-zinc-100">

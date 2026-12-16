@@ -252,7 +252,7 @@ export default function SiteDatabaseShow({
                 ) : (
                     <EmptyState
                         title="This app doesn't use a database"
-                        description="There's no server database or SQLite file linked to this site."
+                        description="There's no server database or SQLite file linked to this app."
                     />
                 )}
 

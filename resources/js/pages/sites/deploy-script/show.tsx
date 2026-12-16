@@ -99,7 +99,7 @@ export default function SiteDeployScriptShow({
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Customize the deployment script that runs when you
-                        deploy your site. Available variables: $SITE_ROOT,
+                        deploy your app. Available variables: $SITE_ROOT,
                         $BRANCH, $PHP, $COMPOSER, $PHP_FPM
                     </p>
                 </div>

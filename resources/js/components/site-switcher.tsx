@@ -42,7 +42,7 @@ export function resolveCurrentSite(prop: unknown): { id: number; domain: string 
  * identified by an href ending in `/servers/{id}/apps/{siteId}`.
  */
 export function findSiteBreadcrumbIndex(breadcrumbs: BreadcrumbItemType[]): number {
-    return breadcrumbs.findIndex((b) => /\/servers\/\d+\/sites\/\d+$/.test(b.href));
+    return breadcrumbs.findIndex((b) => /\/servers\/\d+\/apps\/\d+$/.test(b.href));
 }
 
 export function SiteBreadcrumbSwitcher({

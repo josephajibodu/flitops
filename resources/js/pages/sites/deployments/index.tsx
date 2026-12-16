@@ -141,7 +141,7 @@ export default function SiteDeploymentsIndex({
                             Deployment History
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Recent deployments for this site.
+                            Recent deployments for this app.
                         </p>
                     </div>
                     {can('deploy') && (

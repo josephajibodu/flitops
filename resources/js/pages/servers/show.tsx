@@ -295,7 +295,7 @@ export default function ServersShow({
                                                 title="No apps on this server yet"
                                                 description={
                                                     can('manage_sites')
-                                                        ? 'Get started by creating your first site.'
+                                                        ? 'Get started by creating your first app.'
                                                         : 'Apps added to this server will appear here.'
                                                 }
                                                 action={

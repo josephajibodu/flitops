@@ -320,7 +320,7 @@ it('stops without touching the server when it cannot tell where the files are', 
     $uploads = [];
     conversionConnection($commands, $uploads, where: 'unknown');
 
-    expect(fn () => convertSite($this->site))->toThrow(RuntimeException::class, "Couldn't tell where the site's files are");
+    expect(fn () => convertSite($this->site))->toThrow(RuntimeException::class, "Couldn't tell where the app's files are");
 
     expect(implode("\n", $commands))->not->toContain('mv -T')
         ->and($this->site->fresh()->system_user)->toBeNull();

@@ -77,7 +77,7 @@ class EmailPreviews
                 ),
             ],
             'site-went-down' => [
-                'group' => 'Sites',
+                'group' => 'Apps',
                 'name' => 'App down',
                 'notification' => new SiteWentDown(self::incident($site), [
                     '2026/11/12 09:41:07 [error] 1432#1432: *8812 connect() to unix:/run/php/php8.4-fpm.sock failed (111: Connection refused) while connecting to upstream, request: "GET / HTTP/2.0"',
@@ -85,12 +85,12 @@ class EmailPreviews
                 ]),
             ],
             'site-recovered' => [
-                'group' => 'Sites',
+                'group' => 'Apps',
                 'name' => 'App recovered',
                 'notification' => new SiteRecovered(self::incident($site, resolved: true)),
             ],
             'site-web-server-sync-failed' => [
-                'group' => 'Sites',
+                'group' => 'Apps',
                 'name' => 'Web server config not applied',
                 'notification' => new SiteWebServerSyncFailed(
                     $site,
