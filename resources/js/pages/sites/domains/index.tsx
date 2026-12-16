@@ -393,7 +393,7 @@ function DomainRow({
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex min-w-0 items-center gap-2">
                         <GlobeIcon className="text-muted-foreground size-4 shrink-0" />
-                        <span className="truncate font-medium">{domain.hostname}</span>
+                        <span className="truncate">{domain.hostname}</span>
                     </div>
                     {hasDns && (
                         <button
