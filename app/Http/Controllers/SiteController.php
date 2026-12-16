@@ -142,7 +142,7 @@ class SiteController extends Controller
 
         return redirect()
             ->route('servers.sites.show', [$team, $server, $site])
-            ->with('success', 'Site is being created...');
+            ->with('success', 'App is being created...');
     }
 
     public function show(Team $team, Server $server, Site $site): Response
@@ -324,7 +324,7 @@ class SiteController extends Controller
 
         return redirect()
             ->route('servers.sites.show', [$team, $server, $site])
-            ->with('success', 'Site updated successfully.');
+            ->with('success', 'App updated successfully.');
     }
 
     public function destroy(Team $team, Server $server, Site $site, DeleteSiteAction $action): RedirectResponse
@@ -335,7 +335,7 @@ class SiteController extends Controller
 
         return redirect()
             ->route('servers.sites.index', [$team, $server])
-            ->with('success', 'Site deletion initiated.');
+            ->with('success', 'App deletion initiated.');
     }
 
     /**
@@ -359,7 +359,7 @@ class SiteController extends Controller
 
         return redirect()
             ->route('servers.sites.show', [$team, $server, $site])
-            ->with('success', 'Retrying site creation...');
+            ->with('success', 'Retrying app creation...');
     }
 
     /**

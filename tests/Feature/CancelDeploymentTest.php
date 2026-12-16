@@ -75,7 +75,7 @@ it('cancels a pending deployment via the http endpoint', function () {
     $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$deployment->id}/cancel");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$deployment->id}/cancel");
 
     $response->assertRedirect();
     expect($deployment->fresh()->status)->toBe(DeploymentStatus::Cancelled);
@@ -85,8 +85,8 @@ it('returns an error when cancelling a running deployment via http', function ()
     $deployment = Deployment::factory()->running()->forSite($this->site)->create();
 
     $response = $this->actingAs($this->user)
-        ->from("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$deployment->id}")
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$deployment->id}/cancel");
+        ->from("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$deployment->id}")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$deployment->id}/cancel");
 
     $response->assertRedirect();
     $response->assertSessionHas('error', 'A deployment that is already running cannot be cancelled.');
@@ -96,7 +96,7 @@ it('returns an error when cancelling a running deployment via http', function ()
 it('requires authentication to cancel a deployment', function () {
     $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
 
-    $this->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$deployment->id}/cancel")
+    $this->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$deployment->id}/cancel")
         ->assertRedirect('/login');
 });
 
@@ -105,7 +105,7 @@ it('prevents a non-team-member from cancelling a deployment', function () {
     $deployment = Deployment::factory()->pending()->forSite($this->site)->create();
 
     $this->actingAs($outsider)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments/{$deployment->id}/cancel")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments/{$deployment->id}/cancel")
         ->assertForbidden();
 });
 

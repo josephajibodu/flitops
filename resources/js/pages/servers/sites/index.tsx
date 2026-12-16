@@ -84,7 +84,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
         setSiteToDelete(null);
         setDeletingIds((prev) => [...prev, id]);
 
-        router.delete(teamPath(`/servers/${server.id}/sites/${id}`), {
+        router.delete(teamPath(`/servers/${server.id}/apps/${id}`), {
             preserveScroll: true,
             onSuccess: () =>
                 setDeletingIds((prev) => prev.filter((x) => x !== id)),
@@ -96,7 +96,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: teamPath('/servers') },
         { title: server.name, href: teamPath(`/servers/${server.id}`) },
-        { title: 'Sites', href: teamPath(`/servers/${server.id}/sites`) },
+        { title: 'Apps', href: teamPath(`/servers/${server.id}/apps`) },
     ];
 
     const { prevUrl, nextUrl } = getPaginationUrls(sites.links);
@@ -106,7 +106,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
             breadcrumbs={breadcrumbs}
             subNavItems={getServerSubNavItems(currentTeam?.slug ?? '', server)}
         >
-            <Head title={`Sites - ${server.name}`} />
+            <Head title={`Apps - ${server.name}`} />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <PageActions>
@@ -115,11 +115,11 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                             <Button asChild>
                                 <Link
                                     href={teamPath(
-                                        `/servers/${server.id}/sites/create`,
+                                        `/servers/${server.id}/apps/create`,
                                     )}
                                 >
                                     <PlusIcon className="h-4 w-4" />
-                                    Add site
+                                    Add app
                                 </Link>
                             </Button>
                         </div>
@@ -128,11 +128,11 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
 
                 {sites.data.length === 0 ? (
                     <EmptyState
-                        title="No sites yet"
+                        title="No apps yet"
                         description={
                             canManageSites
-                                ? 'Deploy an app from a Git repository, or start from a blank site.'
-                                : 'Sites added to this server will appear here.'
+                                ? 'Deploy an app from a Git repository, or start from a blank app.'
+                                : 'Apps added to this server will appear here.'
                         }
                         points={[
                             'Laravel, Symfony, WordPress, PHP, and static sites',
@@ -145,11 +145,11 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                                 <Button asChild>
                                     <Link
                                         href={teamPath(
-                                            `/servers/${server.id}/sites/create`,
+                                            `/servers/${server.id}/apps/create`,
                                         )}
                                     >
                                         <PlusIcon className="h-4 w-4" />
-                                        Add site
+                                        Add app
                                     </Link>
                                 </Button>
                             )
@@ -160,8 +160,8 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                         <SearchInput
                             value={search}
                             onChange={setSearch}
-                            placeholder="Search sites..."
-                            aria-label="Search sites"
+                            placeholder="Search apps..."
+                            aria-label="Search apps"
                         />
 
                         <>
@@ -190,7 +190,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                                                 className="h-24 text-center"
                                             >
                                                 <span className="text-sm text-muted-foreground">
-                                                    No sites match your search.
+                                                    No apps match your search.
                                                 </span>
                                             </TableCell>
                                         </TableRow>
@@ -207,7 +207,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                                                     <TableCell>
                                                         <Link
                                                             href={teamPath(
-                                                                `/servers/${server.id}/sites/${site.id}`,
+                                                                `/servers/${server.id}/apps/${site.id}`,
                                                             )}
                                                             className="font-medium hover:underline"
                                                         >
@@ -269,7 +269,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                                                                     >
                                                                         <Link
                                                                             href={teamPath(
-                                                                                `/servers/${server.id}/sites/${site.id}`,
+                                                                                `/servers/${server.id}/apps/${site.id}`,
                                                                             )}
                                                                         >
                                                                             View
@@ -306,7 +306,7 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
                                 meta={sites.meta}
                                 prevUrl={prevUrl}
                                 nextUrl={nextUrl}
-                                resultsLabel="sites"
+                                resultsLabel="apps"
                             />
                         </>
                     </>
@@ -316,9 +316,9 @@ export default function ServerSitesIndex({ server: serverProp, sites }: Props) {
             <ConfirmDialog
                 open={deleteDialogOpen}
                 onOpenChange={setDeleteDialogOpen}
-                title="Delete Site"
-                description={`Are you sure you want to delete "${siteToDelete?.domain}"? This will permanently remove the site and its data.`}
-                confirmLabel="Delete Site"
+                title="Delete App"
+                description={`Are you sure you want to delete "${siteToDelete?.domain}"? This will permanently remove the app and its data.`}
+                confirmLabel="Delete App"
                 variant="destructive"
                 onConfirm={confirmDelete}
             />

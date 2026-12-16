@@ -33,7 +33,7 @@ class SiteEnvironmentSyncFailed extends Notification implements ShouldQueueAfter
         return (new MailMessage)
             ->error()
             ->subject("Environment not applied: {$this->site->domain}")
-            ->line("Flitops saved the new environment variables for **{$this->site->domain}**, but couldn't write them to the .env file on **{$server->name}**. The site is still running with its old .env.")
+            ->line("Flitops saved the new environment variables for **{$this->site->domain}**, but couldn't write them to the .env file on **{$server->name}**. The app is still running with its old .env.")
             ->line("**Error:** {$this->errorMessage}")
             ->action('View Environment', route('servers.sites.environment.show', [$server->team, $server, $this->site]))
             ->line('Once the cause is fixed, save the environment again to retry.');

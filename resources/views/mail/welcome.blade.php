@@ -1,7 +1,7 @@
 <x-mail::message
     :headline="'Welcome to Flitops'.($firstName !== '' ? ', '.$firstName : '').'.'"
-    accent="Let's ship your first site."
-    lead="Your email is confirmed and your account is ready. Connect a cloud account and you can have a site live in the next ten minutes."
+    accent="Let's ship your first app."
+    lead="Your email is confirmed and your account is ready. Connect a cloud account and you can have an app live in the next ten minutes."
     action-text="Create your first server"
     :action-url="$actionUrl"
 >

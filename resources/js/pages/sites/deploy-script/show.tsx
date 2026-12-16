@@ -40,7 +40,7 @@ export default function SiteDeployScriptShow({
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         form.put(
-            teamPath(`/servers/${serverId}/sites/${site.id}/deploy-script`),
+            teamPath(`/servers/${serverId}/apps/${site.id}/deploy-script`),
         );
     }
 
@@ -52,12 +52,12 @@ export default function SiteDeployScriptShow({
         },
         {
             title: site.domain,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}`),
         },
         {
             title: 'Deploy Script',
             href: teamPath(
-                `/servers/${serverId}/sites/${site.id}/deploy-script`,
+                `/servers/${serverId}/apps/${site.id}/deploy-script`,
             ),
         },
     ];
@@ -99,7 +99,7 @@ export default function SiteDeployScriptShow({
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
                         Customize the deployment script that runs when you
-                        deploy your site. Available variables: $SITE_ROOT,
+                        deploy your app. Available variables: $SITE_ROOT,
                         $BRANCH, $PHP, $COMPOSER, $PHP_FPM
                     </p>
                 </div>

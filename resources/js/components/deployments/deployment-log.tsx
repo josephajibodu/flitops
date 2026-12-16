@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 const PLACEHOLDER_LOGS: LogLine[] = [
     { type: 'info', message: '=> Warming up deployment workers' },
-    { type: 'info', message: '=> Preparing to build site...' },
+    { type: 'info', message: '=> Preparing to build app...' },
 ];
 
 interface DeploymentLogProps {

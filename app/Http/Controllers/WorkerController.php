@@ -45,7 +45,7 @@ class WorkerController extends Controller
         Worker $worker,
     ): RedirectResponse {
         if ($worker->serves_site) {
-            return redirect()->back()->with('error', "This process is managed by the site's Octane setting. Switch Octane off in the site's settings to remove it.");
+            return redirect()->back()->with('error', "This process is managed by the app's Octane setting. Switch Octane off in the app's settings to remove it.");
         }
 
         app(UpdateWorker::class)->update($worker, $request->validated());
@@ -60,7 +60,7 @@ class WorkerController extends Controller
         $this->authorize('manageProcesses', $server);
 
         if ($worker->serves_site) {
-            return redirect()->back()->with('error', "This process is managed by the site's Octane setting. Switch Octane off in the site's settings to remove it.");
+            return redirect()->back()->with('error', "This process is managed by the app's Octane setting. Switch Octane off in the app's settings to remove it.");
         }
 
         app(DestroyWorker::class)->delete($worker);

@@ -228,7 +228,7 @@ export default function ServerSettings({
                 {transfer_teams && (
                     <SettingsSection
                         title="Transfer server"
-                        description="Move this server, with its sites, databases and everything else on it, to another team."
+                        description="Move this server, with its apps, databases and everything else on it, to another team."
                     >
                         {transfer_teams.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
@@ -390,7 +390,7 @@ export default function ServerSettings({
                                         free flitops.xyz domains are removed.
                                     </li>
                                     <li>
-                                        Your sites, databases and other SSH keys
+                                        Your apps, databases and other SSH keys
                                         stay on the server.
                                     </li>
                                 </ul>
@@ -407,7 +407,7 @@ export default function ServerSettings({
                     ) : (
                         <SettingsSection
                             title="Destroy server"
-                            description={`Delete this server at ${server.provider_label}, along with all its sites, databases and data.`}
+                            description={`Delete this server at ${server.provider_label}, along with all its apps, databases and data.`}
                             variant="danger"
                         >
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -452,7 +452,7 @@ export default function ServerSettings({
                         open={removeDialogOpen}
                         onOpenChange={setRemoveDialogOpen}
                         title={`Disconnect ${server.name}?`}
-                        description="Flitops removes its SSH key from the server and forgets it. Your sites keep running, but git pull on the server stops working and sites on a free flitops.xyz address go offline at that address. If the server can't be reached, its SSH key stays and you'll need to remove the flitops-worker line from authorized_keys yourself."
+                        description="Flitops removes its SSH key from the server and forgets it. Your apps keep running, but git pull on the server stops working and apps on a free flitops.xyz address go offline at that address. If the server can't be reached, its SSH key stays and you'll need to remove the flitops-worker line from authorized_keys yourself."
                         confirmLabel="Disconnect server"
                         variant="destructive"
                         loading={isRemoving}
@@ -463,7 +463,7 @@ export default function ServerSettings({
                         open={removeDialogOpen}
                         onOpenChange={setRemoveDialogOpen}
                         title={`Destroy ${server.name}?`}
-                        description={`This deletes the server at ${server.provider_label} along with all its sites, databases and data. This can't be undone.`}
+                        description={`This deletes the server at ${server.provider_label} along with all its apps, databases and data. This can't be undone.`}
                         confirmLabel="Destroy server"
                         variant="destructive"
                         loading={isRemoving}

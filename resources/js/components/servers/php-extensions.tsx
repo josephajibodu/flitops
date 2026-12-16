@@ -124,7 +124,7 @@ export function PhpExtensions({
                     <CardTitle>Extensions</CardTitle>
                     <CardDescription>
                         Add or remove optional PHP extensions. PHP is reloaded
-                        afterwards, so sites keep running.
+                        afterwards, so apps keep running.
                         {current.extensions_sync_status === 'failed' &&
                             current.extensions_sync_error && (
                                 <span className="mt-1 block text-destructive">
@@ -226,7 +226,7 @@ export function PhpExtensions({
                 open={extensionToRemove !== null}
                 onOpenChange={(open) => !open && setExtensionToRemove(null)}
                 title={`Remove ${extensionToRemove?.label ?? ''}?`}
-                description={`Any site on PHP ${current.version} that uses ${extensionToRemove?.label ?? 'this extension'} will stop working until it is installed again.`}
+                description={`Any app on PHP ${current.version} that uses ${extensionToRemove?.label ?? 'this extension'} will stop working until it is installed again.`}
                 confirmLabel="Remove"
                 variant="destructive"
                 loading={submitting !== null}

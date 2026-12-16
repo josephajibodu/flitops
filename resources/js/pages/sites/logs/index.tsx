@@ -61,11 +61,11 @@ export default function SiteLogsIndex({
         },
         {
             title: site.domain,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}`),
         },
         {
             title: 'Logs',
-            href: teamPath(`/servers/${serverId}/sites/${site.id}/logs`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}/logs`),
         },
     ];
 
@@ -96,8 +96,8 @@ export default function SiteLogsIndex({
                             <CardTitle>{webServer} error log</CardTitle>
                             <CardDescription>
                                 The last 100 lines {webServer} logged for this
-                                site, newest at the bottom. Look here first when
-                                the site shows a 502 or 500 error.
+                                app, newest at the bottom. Look here first when
+                                it shows a 502 or 500 error.
                             </CardDescription>
                         </div>
                         {errorLogAvailable && (
@@ -125,7 +125,7 @@ export default function SiteLogsIndex({
                         ) : (
                             <EmptyState
                                 title={`Not available on ${webServer}`}
-                                description={`${webServer} logs errors for every site on the server together, so they can't be shown per site.`}
+                                description={`${webServer} logs errors for every app on the server together, so they can't be shown per app.`}
                             />
                         )}
                     </CardContent>
@@ -149,7 +149,7 @@ function ErrorLogLines({ errorLog }: { errorLog?: ErrorLog }) {
         return (
             <EmptyState
                 title="No errors logged"
-                description="Nothing has been written to this site's error log yet."
+                description="Nothing has been written to this app's error log yet."
             />
         );
     }

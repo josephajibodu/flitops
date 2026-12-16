@@ -38,7 +38,7 @@ const sections: LegalSection[] = [
                     keys you add. These are encrypted at rest.
                 </li>
                 <li>
-                    <strong>Configuration:</strong> server, site, domain,
+                    <strong>Configuration:</strong> server, app, domain,
                     environment, deploy script, worker, and backup settings,
                     plus deployment and command logs.
                 </li>

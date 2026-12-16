@@ -461,7 +461,7 @@ export function ProcessesPanel({
                                 <TableHead>Name</TableHead>
                                 <TableHead>Command</TableHead>
                                 <TableHead>User</TableHead>
-                                {showSiteColumn && <TableHead>Site</TableHead>}
+                                {showSiteColumn && <TableHead>App</TableHead>}
                                 <TableHead>Status</TableHead>
                                 <TableHead className="text-right">
                                     Numprocs
@@ -676,7 +676,7 @@ export function ProcessesPanel({
                                 <TableHead>Command</TableHead>
                                 <TableHead>User</TableHead>
                                 <TableHead>Frequency</TableHead>
-                                {showSiteColumn && <TableHead>Site</TableHead>}
+                                {showSiteColumn && <TableHead>App</TableHead>}
                                 <TableHead>Enabled</TableHead>
                                 <TableHead className="w-0" />
                             </TableRow>
@@ -898,7 +898,7 @@ export function ProcessesPanel({
                             </div>
                             {showSitePicker ? (
                                 <div className="space-y-2">
-                                    <Label>Site</Label>
+                                    <Label>App</Label>
                                     <Select
                                         value={
                                             workerForm.site_id === ''
@@ -921,11 +921,11 @@ export function ProcessesPanel({
                                         }
                                     >
                                         <SelectTrigger>
-                                            <SelectValue placeholder="Server (no site)" />
+                                            <SelectValue placeholder="Server (no app)" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="server">
-                                                Server (no site)
+                                                Server (no app)
                                             </SelectItem>
                                             {sites.map((s) => (
                                                 <SelectItem
@@ -940,7 +940,7 @@ export function ProcessesPanel({
                                 </div>
                             ) : (
                                 <div className="space-y-2">
-                                    <Label>Site</Label>
+                                    <Label>App</Label>
                                     <Input
                                         value={site!.domain}
                                         disabled
@@ -1116,7 +1116,7 @@ export function ProcessesPanel({
                             </div>
                             {showSitePicker ? (
                                 <div className="space-y-2">
-                                    <Label>Site</Label>
+                                    <Label>App</Label>
                                     <Select
                                         value={
                                             workerForm.site_id === ''
@@ -1139,11 +1139,11 @@ export function ProcessesPanel({
                                         }
                                     >
                                         <SelectTrigger>
-                                            <SelectValue placeholder="Server (no site)" />
+                                            <SelectValue placeholder="Server (no app)" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="server">
-                                                Server (no site)
+                                                Server (no app)
                                             </SelectItem>
                                             {sites.map((s) => (
                                                 <SelectItem
@@ -1158,7 +1158,7 @@ export function ProcessesPanel({
                                 </div>
                             ) : (
                                 <div className="space-y-2">
-                                    <Label>Site</Label>
+                                    <Label>App</Label>
                                     <Input
                                         value={site!.domain}
                                         disabled
@@ -1311,7 +1311,7 @@ export function ProcessesPanel({
                             </div>
                             {showSitePicker ? (
                                 <div className="space-y-2">
-                                    <Label>Site</Label>
+                                    <Label>App</Label>
                                     <Select
                                         value={
                                             cronForm.site_id === ''
@@ -1334,11 +1334,11 @@ export function ProcessesPanel({
                                         }
                                     >
                                         <SelectTrigger>
-                                            <SelectValue placeholder="Server (no site)" />
+                                            <SelectValue placeholder="Server (no app)" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="server">
-                                                Server (no site)
+                                                Server (no app)
                                             </SelectItem>
                                             {sites.map((s) => (
                                                 <SelectItem
@@ -1353,7 +1353,7 @@ export function ProcessesPanel({
                                 </div>
                             ) : (
                                 <div className="space-y-2">
-                                    <Label>Site</Label>
+                                    <Label>App</Label>
                                     <Input
                                         value={site!.domain}
                                         disabled
@@ -1496,7 +1496,7 @@ export function ProcessesPanel({
                             </div>
                             {showSitePicker ? (
                                 <div className="space-y-2">
-                                    <Label>Site</Label>
+                                    <Label>App</Label>
                                     <Select
                                         value={
                                             cronForm.site_id === ''
@@ -1519,11 +1519,11 @@ export function ProcessesPanel({
                                         }
                                     >
                                         <SelectTrigger>
-                                            <SelectValue placeholder="Server (no site)" />
+                                            <SelectValue placeholder="Server (no app)" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="server">
-                                                Server (no site)
+                                                Server (no app)
                                             </SelectItem>
                                             {sites.map((s) => (
                                                 <SelectItem
@@ -1538,7 +1538,7 @@ export function ProcessesPanel({
                                 </div>
                             ) : (
                                 <div className="space-y-2">
-                                    <Label>Site</Label>
+                                    <Label>App</Label>
                                     <Input
                                         value={site!.domain}
                                         disabled

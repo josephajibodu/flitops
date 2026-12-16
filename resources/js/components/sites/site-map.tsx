@@ -219,7 +219,7 @@ export function SiteMap({
 }: SiteMapProps) {
     const teamPath = useTeamPath();
     const sitePath = (path: string) =>
-        teamPath(`/servers/${server.id}/sites/${site.id}${path}`);
+        teamPath(`/servers/${server.id}/apps/${site.id}${path}`);
 
     const { canvasRef, nodeRef, paths } = useConnectorPaths();
 
@@ -1084,7 +1084,7 @@ function DatabaseCard({
                 href={href}
             >
                 <Row icon={FolderIcon} label="Location">
-                    Site folder
+                    App folder
                 </Row>
                 <BackupsRow
                     schedule={backupSchedule}

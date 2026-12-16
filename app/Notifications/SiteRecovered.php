@@ -33,9 +33,9 @@ class SiteRecovered extends Notification implements ShouldQueueAfterCommit
 
         return (new MailMessage)
             ->success()
-            ->subject("Site recovered: {$site->domain}")
+            ->subject("App recovered: {$site->domain}")
             ->line("**{$site->domain}** on **{$server->name}** is responding again.")
             ->line("It was down for {$downtime}.")
-            ->action('View Site', route('servers.sites.show', [$server->team, $server, $site]));
+            ->action('View App', route('servers.sites.show', [$server->team, $server, $site]));
     }
 }

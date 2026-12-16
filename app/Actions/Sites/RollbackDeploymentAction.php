@@ -12,7 +12,7 @@ use Illuminate\Database\QueryException;
 
 class RollbackDeploymentAction
 {
-    private const IN_PROGRESS_MESSAGE = 'A deployment is already in progress for this site.';
+    private const IN_PROGRESS_MESSAGE = 'A deployment is already in progress for this app.';
 
     /**
      * Roll back a site to an earlier finished deployment's release by
@@ -25,7 +25,7 @@ class RollbackDeploymentAction
     public function execute(Site $site, Deployment $target, ?User $user = null): Deployment
     {
         if ($target->site_id !== $site->id) {
-            throw new DeploymentBlockedException('That deployment does not belong to this site.');
+            throw new DeploymentBlockedException('That deployment does not belong to this app.');
         }
 
         if ($target->status !== DeploymentStatus::Finished) {

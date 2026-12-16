@@ -25,7 +25,7 @@ beforeEach(function () {
     ]);
     $this->site = Site::factory()->forServer($this->server)->create(['server_database_id' => null]);
     $this->storageProvider = StorageProvider::factory()->forTeam($this->team)->create();
-    $this->sitePath = "/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}";
+    $this->sitePath = "/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}";
     $this->basePath = "{$this->sitePath}/backups";
 });
 

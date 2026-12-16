@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SyncSshKeyRequest extends FormRequest
@@ -29,7 +30,7 @@ class SyncSshKeyRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -49,8 +50,8 @@ class SyncSshKeyRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'server_ids.required_without' => 'Please select at least one server or site.',
-            'site_ids.required_without' => 'Please select at least one server or site.',
+            'server_ids.required_without' => 'Please select at least one server or app.',
+            'site_ids.required_without' => 'Please select at least one server or app.',
         ];
     }
 }

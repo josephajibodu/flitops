@@ -82,7 +82,7 @@ export default function SiteDatabaseShow({
     const schedule = scheduleProp?.data ?? null;
     const database = databaseConnection?.database ?? null;
 
-    const sitePath = `/servers/${server.id}/sites/${site.id}`;
+    const sitePath = `/servers/${server.id}/apps/${site.id}`;
     const databasePath = database
         ? `/servers/${database.server_id}/databases/${database.id}`
         : sitePath;
@@ -132,7 +132,7 @@ export default function SiteDatabaseShow({
                             Database
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            The database this site uses, and its backups.
+                            The database this app uses, and its backups.
                         </p>
                     </div>
                     <div className="flex gap-2">
@@ -232,7 +232,7 @@ export default function SiteDatabaseShow({
                         </div>
                         <div className="space-y-2 p-6">
                             <p className="text-sm text-muted-foreground">
-                                This site keeps its data in a SQLite file on{' '}
+                                This app keeps its data in a SQLite file on{' '}
                                 {server.name}. It stays in place across
                                 deployments.
                             </p>
@@ -251,8 +251,8 @@ export default function SiteDatabaseShow({
                     </div>
                 ) : (
                     <EmptyState
-                        title="This site doesn't use a database"
-                        description="There's no server database or SQLite file linked to this site."
+                        title="This app doesn't use a database"
+                        description="There's no server database or SQLite file linked to this app."
                     />
                 )}
 
@@ -265,7 +265,7 @@ export default function SiteDatabaseShow({
                             description={
                                 database
                                     ? `Automatically back up ${database.name} on a recurring schedule.`
-                                    : "Automatically back up this site's SQLite database on a recurring schedule."
+                                    : "Automatically back up this app's SQLite database on a recurring schedule."
                             }
                         />
 
@@ -275,7 +275,7 @@ export default function SiteDatabaseShow({
                             description={
                                 database
                                     ? `All backups of ${database.name}.`
-                                    : "All backups of this site's SQLite database."
+                                    : "All backups of this app's SQLite database."
                             }
                             onRestore={
                                 database && can('restore_backups')

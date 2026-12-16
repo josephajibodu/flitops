@@ -49,7 +49,7 @@ beforeEach(function () {
 describe('site creation', function () {
     it('can view the site creation form', function () {
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/create");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/create");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -63,7 +63,7 @@ describe('site creation', function () {
 
     it('refreshes the databases to pick from when the server broadcasts a database change', function () {
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/create");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/create");
 
         expect(liveProps($response))->toBe([
             'databases' => ["private:server.{$this->server->id} server.databases.updated"],
@@ -74,7 +74,7 @@ describe('site creation', function () {
         Queue::fake();
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'example.com',
                 'directory' => '/public',
@@ -102,7 +102,7 @@ describe('site creation', function () {
         Queue::fake();
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'myapp.com',
                 'directory' => '/public',
@@ -130,7 +130,7 @@ describe('site creation', function () {
         Queue::fake();
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'manual-deploy.com',
                 'directory' => '/public',
@@ -158,7 +158,7 @@ describe('site creation', function () {
         Queue::fake();
 
         $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'laravel.com',
                 'directory' => '/public',
@@ -177,7 +177,7 @@ describe('site creation', function () {
 
     it('validates domain format', function () {
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'invalid domain!',
                 'directory' => '/public',
@@ -203,7 +203,7 @@ describe('site creation', function () {
         $this->server->update(['ip_address' => '146.190.253.93']);
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'site_name' => 'react-blog',
                 'directory' => '/public',
@@ -238,7 +238,7 @@ describe('site creation', function () {
 
     it('validates site_name format', function () {
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'site_name' => 'invalid site name!',
                 'directory' => '/public',
@@ -253,7 +253,7 @@ describe('site creation', function () {
 
     it('requires either domain or site_name', function () {
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'directory' => '/public',
                 'project_type' => 'laravel',
@@ -267,7 +267,7 @@ describe('site creation', function () {
 
     it('validates repository format', function () {
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites", [
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps", [
                 'server_id' => $this->server->id,
                 'domain' => 'example.com',
                 'directory' => '/public',
@@ -287,7 +287,7 @@ describe('site creation', function () {
         $otherServer = Server::factory()->forTeam($otherTeam)->create();
 
         $response = $this->actingAs($this->user)
-            ->post("/{$otherTeam->slug}/servers/{$otherServer->id}/sites", [
+            ->post("/{$otherTeam->slug}/servers/{$otherServer->id}/apps", [
                 'server_id' => $otherServer->id,
                 'domain' => 'example.com',
                 'directory' => '/public',
@@ -308,7 +308,7 @@ describe('sites index (under server)', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -321,7 +321,7 @@ describe('sites index (under server)', function () {
 
     it('refreshes the sites list when the server broadcasts a site change', function () {
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps");
 
         expect(liveProps($response))->toBe([
             'sites' => ["private:server.{$this->server->id} server.sites.updated"],
@@ -334,7 +334,7 @@ describe('sites index (under server)', function () {
         $otherServer = Server::factory()->forTeam($otherTeam)->create();
 
         $response = $this->actingAs($this->user)
-            ->get("/{$otherTeam->slug}/servers/{$otherServer->id}/sites");
+            ->get("/{$otherTeam->slug}/servers/{$otherServer->id}/apps");
 
         $response->assertForbidden();
     });
@@ -347,7 +347,7 @@ describe('site viewing', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -370,7 +370,7 @@ describe('site viewing', function () {
         SiteIncident::factory()->forSite($site)->create(['reason' => 'HTTP 502 response']);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -394,7 +394,7 @@ describe('site viewing', function () {
         CronJob::factory()->create(['server_id' => $this->server->id, 'site_id' => null]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -412,7 +412,7 @@ describe('site viewing', function () {
         $backupListener = "private:server.{$this->server->id} backup.status.changed";
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         expect(liveProps($response))->toBe([
             'site' => [
@@ -433,7 +433,7 @@ describe('site viewing', function () {
         $newest = Deployment::factory()->count(5)->create(['site_id' => $site->id]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -458,7 +458,7 @@ describe('site viewing', function () {
         Backup::factory()->completed()->create(['created_at' => now()->addMinute()]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -479,7 +479,7 @@ describe('site viewing', function () {
         $latestBackup = Backup::factory()->forSite($site)->completed()->create();
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -499,7 +499,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create();
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -516,7 +516,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create();
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}")
             ->assertInertia(fn (AssertableInertia $page) => $page->where('cache', null));
     });
 
@@ -531,7 +531,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}")
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('databaseLink.network', 'private')
                 ->where('databaseLink.status', 'active')
@@ -552,7 +552,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}")
             ->assertInertia(fn (AssertableInertia $page) => $page->where('databaseLink.network', 'public'));
     });
 
@@ -562,7 +562,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}")
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('databaseLink.network', null)
                 ->where('databaseLink.status', 'missing')
@@ -574,7 +574,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}")
             ->assertInertia(fn (AssertableInertia $page) => $page->where('databaseLink', null));
     });
 
@@ -582,7 +582,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => null]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -608,7 +608,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => $database->id]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -630,7 +630,7 @@ describe('site viewing', function () {
         $site = Site::factory()->forServer($this->server)->create(['server_database_id' => null]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -648,7 +648,7 @@ describe('site viewing', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$otherTeam->slug}/servers/{$otherServer->id}/sites/{$site->id}");
+            ->get("/{$otherTeam->slug}/servers/{$otherServer->id}/apps/{$site->id}");
 
         $response->assertForbidden();
     });
@@ -664,9 +664,9 @@ describe('site deletion', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->delete("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}");
+            ->delete("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}");
 
-        $response->assertRedirect("/{$this->team->slug}/servers/{$this->server->id}/sites");
+        $response->assertRedirect("/{$this->team->slug}/servers/{$this->server->id}/apps");
 
         expect($site->fresh()->status)->toBe(SiteStatus::Deleting);
         Queue::assertPushed(DeleteSiteJob::class);
@@ -682,7 +682,7 @@ describe('site deletion', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->delete("/{$otherTeam->slug}/servers/{$otherServer->id}/sites/{$site->id}");
+            ->delete("/{$otherTeam->slug}/servers/{$otherServer->id}/apps/{$site->id}");
 
         $response->assertForbidden();
     });
@@ -695,7 +695,7 @@ describe('site sub-pages', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/deployments");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/deployments");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -725,7 +725,7 @@ describe('site sub-pages', function () {
         $this->app->instance(SshService::class, $sshServiceMock);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/environment");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/environment");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -745,7 +745,7 @@ describe('site sub-pages', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/deploy-script");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/deploy-script");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -765,7 +765,7 @@ describe('deployment triggering', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$site->id}/deployments");
+            ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$site->id}/deployments");
 
         $response->assertRedirect();
 
@@ -789,7 +789,7 @@ describe('environment variables', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$site->server_id}/sites/{$site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$site->server_id}/apps/{$site->id}/environment", [
                 'env_content' => "APP_KEY=base64:test\nDB_HOST=localhost",
             ]);
 
@@ -815,7 +815,7 @@ describe('environment variables', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$site->server_id}/sites/{$site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$site->server_id}/apps/{$site->id}/environment", [
                 'env_content' => "# App settings\n\nAPP_ENV=production\n\n# Database\nDB_HOST=127.0.0.1\n",
             ]);
 
@@ -838,7 +838,7 @@ describe('environment variables', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$site->server_id}/sites/{$site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$site->server_id}/apps/{$site->id}/environment", [
                 'env_content' => "APP_NAME=FlitOps\nINVALID_LINE",
             ]);
 
@@ -851,7 +851,7 @@ describe('environment variables', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$site->server_id}/sites/{$site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$site->server_id}/apps/{$site->id}/environment", [
                 'env_content' => '123INVALID=test',
             ]);
 
@@ -869,7 +869,7 @@ describe('deploy script', function () {
         $newScript = 'cd $SITE_ROOT && git pull';
 
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$site->server_id}/sites/{$site->id}/deploy-script", [
+            ->put("/{$this->team->slug}/servers/{$site->server_id}/apps/{$site->id}/deploy-script", [
                 'script' => $newScript,
             ]);
 
@@ -885,7 +885,7 @@ describe('deploy script', function () {
         ]);
 
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$site->server_id}/sites/{$site->id}/deploy-script", [
+            ->put("/{$this->team->slug}/servers/{$site->server_id}/apps/{$site->id}/deploy-script", [
                 'script' => '',
             ]);
 

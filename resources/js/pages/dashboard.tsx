@@ -121,7 +121,7 @@ export default function Dashboard({
                             Welcome to FlitOps
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            Get your first site live in a few minutes.
+                            Get your first app live in a few minutes.
                         </p>
                     </div>
                 )}
@@ -167,7 +167,7 @@ export default function Dashboard({
                                 />
                                 <Stat
                                     bordered
-                                    label="Sites"
+                                    label="Apps"
                                     value={stats.sites}
                                 />
                                 <Stat
@@ -196,7 +196,7 @@ export default function Dashboard({
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Domain</TableHead>
-                                            <TableHead>Site</TableHead>
+                                            <TableHead>App</TableHead>
                                             <TableHead>Status</TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -227,7 +227,7 @@ export default function Dashboard({
                                                 <TableCell>
                                                     <Link
                                                         href={teamPath(
-                                                            `/servers/${alert.site.server_id}/sites/${alert.site.id}/domains`,
+                                                            `/servers/${alert.site.server_id}/apps/${alert.site.id}/domains`,
                                                         )}
                                                         className="font-medium hover:underline"
                                                     >
@@ -269,7 +269,7 @@ export default function Dashboard({
                                         <TableHeader>
                                             <TableRow>
                                                 <TableHead>Server</TableHead>
-                                                <TableHead>Sites</TableHead>
+                                                <TableHead>Apps</TableHead>
                                                 <TableHead>Status</TableHead>
                                             </TableRow>
                                         </TableHeader>
@@ -324,7 +324,7 @@ export default function Dashboard({
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
-                                                <TableHead>Site</TableHead>
+                                                <TableHead>App</TableHead>
                                                 <TableHead>Commit</TableHead>
                                                 <TableHead>Status</TableHead>
                                             </TableRow>
@@ -338,7 +338,7 @@ export default function Dashboard({
                                                         <TableCell>
                                                             <Link
                                                                 href={teamPath(
-                                                                    `/servers/${deployment.site.server_id}/sites/${deployment.site.id}`,
+                                                                    `/servers/${deployment.site.server_id}/apps/${deployment.site.id}`,
                                                                 )}
                                                                 className="font-medium hover:underline"
                                                             >

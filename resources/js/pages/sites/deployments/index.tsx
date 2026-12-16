@@ -82,18 +82,18 @@ export default function SiteDeploymentsIndex({
         },
         {
             title: site.domain,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}`),
         },
         {
             title: 'Deployments',
-            href: teamPath(`/servers/${serverId}/sites/${site.id}/deployments`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}/deployments`),
         },
     ];
 
     const handleDeploy = () => {
         setIsDeploying(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${site.id}/deployments`),
+            teamPath(`/servers/${serverId}/apps/${site.id}/deployments`),
             {},
             {
                 onFinish: () => {
@@ -108,7 +108,7 @@ export default function SiteDeploymentsIndex({
         setIsRollingBack(true);
         router.post(
             teamPath(
-                `/servers/${serverId}/sites/${site.id}/deployments/${rollbackTarget.id}/rollback`,
+                `/servers/${serverId}/apps/${site.id}/deployments/${rollbackTarget.id}/rollback`,
             ),
             {},
             {
@@ -141,7 +141,7 @@ export default function SiteDeploymentsIndex({
                             Deployment History
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Recent deployments for this site.
+                            Recent deployments for this app.
                         </p>
                     </div>
                     {can('deploy') && (
@@ -179,7 +179,7 @@ export default function SiteDeploymentsIndex({
                         description={
                             can('deploy')
                                 ? 'Deployments will appear here once you trigger your first deployment.'
-                                : 'Deployments will appear here once the site is deployed.'
+                                : 'Deployments will appear here once the app is deployed.'
                         }
                     />
                 ) : (
@@ -283,7 +283,7 @@ export default function SiteDeploymentsIndex({
                                                         >
                                                             <Link
                                                                 href={teamPath(
-                                                                    `/servers/${serverId}/sites/${site.id}/deployments/${deployment.id}`,
+                                                                    `/servers/${serverId}/apps/${site.id}/deployments/${deployment.id}`,
                                                                 )}
                                                             >
                                                                 View
@@ -325,7 +325,7 @@ export default function SiteDeploymentsIndex({
                 open={rollbackTarget !== null}
                 onOpenChange={(open) => !open && setRollbackTarget(null)}
                 title="Roll back to this deployment?"
-                description={`This will point the site back at the code from ${rollbackTarget?.commit_hash ? `commit ${rollbackTarget.commit_hash.slice(0, 7)}` : `deployment #${rollbackTarget?.id}`} without rebuilding it. Database migrations are not reversed.`}
+                description={`This will point the app back at the code from ${rollbackTarget?.commit_hash ? `commit ${rollbackTarget.commit_hash.slice(0, 7)}` : `deployment #${rollbackTarget?.id}`} without rebuilding it. Database migrations are not reversed.`}
                 confirmLabel="Roll back"
                 variant="destructive"
                 onConfirm={confirmRollback}

@@ -67,8 +67,8 @@ export function SyncServersDialog({ sshKey, servers, isolatedSites, open, onOpen
                 <DialogHeader>
                     <DialogTitle>Sync SSH Key</DialogTitle>
                     <DialogDescription>
-                        Choose where "{sshKey.name}" can log in. A server gives full access to that server; an isolated site gives
-                        SSH and SFTP access to that site only.
+                        Choose where "{sshKey.name}" can log in. A server gives full access to that server; an isolated app gives
+                        SSH and SFTP access to that app only.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -104,10 +104,10 @@ export function SyncServersDialog({ sshKey, servers, isolatedSites, open, onOpen
                     </div>
 
                     <div className="space-y-2">
-                        <p className="text-sm font-medium">Isolated sites (that site only)</p>
+                        <p className="text-sm font-medium">Isolated apps (that app only)</p>
                         {availableSites.length === 0 ? (
                             <p className="text-muted-foreground text-xs">
-                                {isolatedSites.length === 0 ? 'No isolated sites yet.' : 'This key is already on every isolated site.'}
+                                {isolatedSites.length === 0 ? 'No isolated apps yet.' : 'This key is already on every isolated app.'}
                             </p>
                         ) : (
                             <div className="max-h-[180px] space-y-2 overflow-y-auto rounded-lg border p-3">

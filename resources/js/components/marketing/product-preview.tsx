@@ -123,7 +123,7 @@ export default function ProductPreview() {
     return (
         <div
             role="img"
-            aria-label="The flitops dashboard showing a site's overview while a deployment runs"
+            aria-label="The flitops dashboard showing an app's overview while a deployment runs"
             className="flex overflow-hidden rounded-t-2xl bg-sidebar font-sans text-sm text-foreground shadow-overlay select-none [--text-sm--line-height:calc(20/13)] [--text-sm:0.8125rem] [font-feature-settings:'cv11','ss01']"
         >
             <aside className="hidden w-56 shrink-0 flex-col p-2 text-sidebar-foreground lg:flex">
@@ -299,7 +299,7 @@ export default function ProductPreview() {
                                 Deployments
                             </p>
                             <p className="text-muted-foreground">
-                                Recent deployments for this site.
+                                Recent deployments for this app.
                             </p>
                         </div>
                         <div>

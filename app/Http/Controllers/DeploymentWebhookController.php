@@ -25,7 +25,7 @@ class DeploymentWebhookController extends Controller
         }
 
         if (! $site->auto_deploy) {
-            return response()->json(['message' => 'Auto-deploy is disabled for this site.']);
+            return response()->json(['message' => 'Auto-deploy is disabled for this app.']);
         }
 
         $handler = $this->resolver->resolve($site->repository_provider);

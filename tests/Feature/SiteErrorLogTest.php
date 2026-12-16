@@ -62,7 +62,7 @@ it('shows the last lines of the site\'s error log', function () {
     $this->app->instance(SshService::class, $sshService);
 
     $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/logs")
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/logs")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('sites/logs/index')
@@ -86,7 +86,7 @@ it('says the error log could not be read when the server is unreachable', functi
     $this->app->instance(SshService::class, $sshService);
 
     $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/logs")
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/logs")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
@@ -104,7 +104,7 @@ it('marks the error log unavailable on Caddy without connecting to the server', 
     $this->app->instance(SshService::class, $sshService);
 
     $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/logs")
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/logs")
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('webServer', 'Caddy')
@@ -120,6 +120,6 @@ it('does not show the logs of a site on another team\'s server', function () {
     $otherSite = Site::factory()->forServer($otherServer)->create();
 
     $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$otherServer->id}/sites/{$otherSite->id}/logs")
+        ->get("/{$this->team->slug}/servers/{$otherServer->id}/apps/{$otherSite->id}/logs")
         ->assertNotFound();
 });

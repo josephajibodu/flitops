@@ -61,7 +61,7 @@ class SiteIsolationService
 
             $connection->exec("sudo useradd --create-home --home-dir {$home} --shell /bin/bash {$groupOption} --comment ".$this->escapeForShell($comment)." {$userEsc}");
         } elseif ($existingComment !== $comment) {
-            throw new RuntimeException("A Linux user named \"{$user}\" already exists on this server and wasn't created by FlitOps for this site.");
+            throw new RuntimeException("A Linux user named \"{$user}\" already exists on this server and wasn't created by FlitOps for this app.");
         }
 
         $connection->exec("sudo chown {$userEsc}:{$userEsc} {$home} && sudo chmod 750 {$home}");
@@ -152,7 +152,7 @@ class SiteIsolationService
         $otherMembers = array_diff(array_filter(explode(',', $members)), [(string) config('server.web_user')]);
 
         if ((int) $gid < 1000 || $otherMembers !== []) {
-            throw new RuntimeException("A Linux group named \"{$user}\" already exists on this server and wasn't left behind by a FlitOps site.");
+            throw new RuntimeException("A Linux group named \"{$user}\" already exists on this server and wasn't left behind by a FlitOps app.");
         }
 
         return true;
@@ -199,7 +199,7 @@ CONF;
         if ($systemUser === null
             || ! preg_match('/^[a-z][a-z0-9_]{0,'.(SiteUserNameGenerator::MAX_LENGTH - 1).'}$/', $systemUser)
             || $this->names->isReserved($systemUser)) {
-            throw new RuntimeException('Refusing to manage Linux user "'.($systemUser ?? '').'": it is not a site user.');
+            throw new RuntimeException('Refusing to manage Linux user "'.($systemUser ?? '').'": it is not an app user.');
         }
 
         return $systemUser;

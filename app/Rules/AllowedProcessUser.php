@@ -55,7 +55,7 @@ class AllowedProcessUser implements ValidationRule
         }
 
         if ($this->site?->isIsolated()) {
-            $fail('This site runs as its own user, so the user must be "'.$this->site->systemUser().'".');
+            $fail('This app runs as its own user, so the user must be "'.$this->site->systemUser().'".');
 
             return;
         }

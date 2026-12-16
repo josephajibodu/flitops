@@ -24,7 +24,7 @@ enum PlanFeature: string
             self::ExtraTeams => 'Creating more teams',
             self::DatabaseBackups => 'Backing up databases',
             self::Monitoring => 'Uptime and certificate monitoring',
-            self::Octane => 'Running a site on Laravel Octane',
+            self::Octane => 'Running an app on Laravel Octane',
         };
 
         $plans = implode(' or ', array_map(fn (Plan $plan): string => $plan->label(), Plan::including($this)));

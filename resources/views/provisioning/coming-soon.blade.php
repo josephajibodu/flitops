@@ -14,7 +14,7 @@
 
         <section class="owner">
             <h2>Is this your site?</h2>
-            <p>Deploy your code from the site's page in flitops. As soon as the first deploy finishes, visitors will see your site instead of this page.</p>
+            <p>Deploy your code from the app's page in flitops. As soon as the first deploy finishes, visitors will see your site instead of this page.</p>
         </section>
 
         <div class="actions">

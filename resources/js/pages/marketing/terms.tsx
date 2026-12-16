@@ -140,7 +140,7 @@ const sections: LegalSection[] = [
                 We work hard to keep the Service reliable, but it is provided
                 “as is” and “as available”. Your servers run independently of
                 flitops, so an interruption to the Service does not take your
-                sites offline. We may improve or change features over time and
+                apps offline. We may improve or change features over time and
                 will give reasonable notice of material changes.
             </p>
         ),

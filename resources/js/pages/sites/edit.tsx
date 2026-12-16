@@ -90,7 +90,7 @@ export default function SitesEdit({
     const can = usePermission();
     const serverData = server.data;
     const siteData = site.data;
-    const sitePath = teamPath(`/servers/${serverData.id}/sites/${siteData.id}`);
+    const sitePath = teamPath(`/servers/${serverData.id}/apps/${siteData.id}`);
     const canDeploy = can('deploy');
 
     const accounts = sourceControlAccounts.data;
@@ -234,7 +234,7 @@ export default function SitesEdit({
                         </Link>
                     </Button>
                     <h1 className="text-xl font-semibold tracking-tight">
-                        Edit Site
+                        Edit App
                     </h1>
                     <span className="text-sm text-muted-foreground">
                         {siteData.domain}
@@ -372,7 +372,7 @@ export default function SitesEdit({
 
                         <FormSection
                             title="Web directory and PHP"
-                            description="The folder the web server serves, and the PHP version the site runs on. Changes reach the web server within a few moments."
+                            description="The folder the web server serves, and the PHP version the app runs on. Changes reach the web server within a few moments."
                         >
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-2">
@@ -499,7 +499,7 @@ export default function SitesEdit({
                                 description={
                                     canUseDeployOnPush
                                         ? `Deploy automatically whenever someone pushes to ${form.data.branch}. A webhook is added to the repository on ${providerLabel}.`
-                                        : 'Available for sites with a repository from a connected GitHub, GitLab or Bitbucket account.'
+                                        : 'Available for apps with a repository from a connected GitHub, GitLab or Bitbucket account.'
                                 }
                                 action={
                                     <Switch

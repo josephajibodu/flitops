@@ -320,7 +320,7 @@ it('stops without touching the server when it cannot tell where the files are', 
     $uploads = [];
     conversionConnection($commands, $uploads, where: 'unknown');
 
-    expect(fn () => convertSite($this->site))->toThrow(RuntimeException::class, "Couldn't tell where the site's files are");
+    expect(fn () => convertSite($this->site))->toThrow(RuntimeException::class, "Couldn't tell where the app's files are");
 
     expect(implode("\n", $commands))->not->toContain('mv -T')
         ->and($this->site->fresh()->system_user)->toBeNull();
@@ -346,7 +346,7 @@ it('queues the conversion from the site page and marks the site as isolating', f
     Queue::fake();
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/isolate")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/isolate")
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
@@ -360,7 +360,7 @@ it('lets members who manage sites isolate one, and nobody else', function (TeamR
     $member = User::factory()->memberOf($this->team, $role)->create();
 
     $response = $this->actingAs($member)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/isolate");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/isolate");
 
     $allowed ? $response->assertRedirect() : $response->assertForbidden();
 })->with([
@@ -375,13 +375,13 @@ it('refuses to start a conversion the site is not ready for', function (Closure 
     $setUp($this->site);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/isolate")
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/isolate")
         ->assertSessionHasErrors(['isolate' => $message]);
 
     Queue::assertNotPushed(IsolateSiteJob::class);
 })->with([
-    'already isolated' => [fn (Site $site) => $site->update(['system_user' => 'example_com']), 'This site is already isolated.'],
-    'still installing' => [fn (Site $site) => $site->update(['status' => SiteStatus::Installing]), 'Only a site that is set up and not busy can be isolated. Wait for the current task to finish and try again.'],
+    'already isolated' => [fn (Site $site) => $site->update(['system_user' => 'example_com']), 'This app is already isolated.'],
+    'still installing' => [fn (Site $site) => $site->update(['status' => SiteStatus::Installing]), 'Only an app that is set up and not busy can be isolated. Wait for the current task to finish and try again.'],
     'deploying' => [fn (Site $site) => Deployment::factory()->forSite($site)->create(['status' => DeploymentStatus::Running]), 'A deployment is running. Try again once it finishes.'],
 ]);
 
@@ -390,8 +390,8 @@ it('refuses to deploy while the site is being isolated', function () {
     $this->site->update(['status' => SiteStatus::Isolating]);
 
     $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/deployments")
-        ->assertSessionHas('error', 'This site is being moved to its own user. Deploy again once that finishes.');
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/deployments")
+        ->assertSessionHas('error', 'This app is being moved to its own user. Deploy again once that finishes.');
 
     expect($this->site->deployments()->count())->toBe(0);
 });

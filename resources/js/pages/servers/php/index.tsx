@@ -395,7 +395,7 @@ export default function ServerPhpIndex({
                                 htmlFor="upgrade-sites"
                                 className="font-normal"
                             >
-                                Also update all sites to the new default version
+                                Also update all apps to the new default version
                             </Label>
                         </div>
                         <Table>

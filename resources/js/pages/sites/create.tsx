@@ -262,8 +262,8 @@ export default function SitesCreate({
         { title: 'Servers', href: teamPath('/servers') },
         { title: serverData.name, href: teamPath(`/servers/${serverData.id}`) },
         {
-            title: 'New Site',
-            href: teamPath(`/servers/${serverData.id}/sites/create`),
+            title: 'New App',
+            href: teamPath(`/servers/${serverData.id}/apps/create`),
         },
     ];
 
@@ -472,7 +472,7 @@ export default function SitesCreate({
             const { ok, data } = await requestJson<{
                 available: boolean;
                 errors: { site_name?: string[] };
-            }>(teamPath(`/servers/${serverData.id}/sites/check-site-name`), {
+            }>(teamPath(`/servers/${serverData.id}/apps/check-app-name`), {
                 method: 'POST',
                 body: { site_name: siteName },
             });
@@ -482,7 +482,7 @@ export default function SitesCreate({
                 setSiteNameMessage(
                     data.errors?.site_name?.[0] ??
                         data.message ??
-                        'Invalid site name.',
+                        'Invalid app name.',
                 );
 
                 return;
@@ -713,7 +713,7 @@ export default function SitesCreate({
             site_name: domainMode === 'free' ? data.site_name : '',
         }));
 
-        form.post(teamPath(`/servers/${serverData.id}/sites`));
+        form.post(teamPath(`/servers/${serverData.id}/apps`));
     }
 
     const selectedFramework = frameworks.find(
@@ -737,7 +737,7 @@ export default function SitesCreate({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`New Site - ${serverData.name}`} />
+            <Head title={`New App - ${serverData.name}`} />
 
             <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4">
                 <div className="flex items-center gap-3">
@@ -750,7 +750,7 @@ export default function SitesCreate({
                         </Link>
                     </Button>
                     <h1 className="text-xl font-semibold tracking-tight">
-                        New Site
+                        New App
                     </h1>
                     <span className="text-sm text-muted-foreground">
                         on {serverData.name}
@@ -942,8 +942,8 @@ export default function SitesCreate({
                             title="Domain"
                             description={
                                 domainMode === 'free'
-                                    ? `Every site gets a free ${freeDomain} subdomain.`
-                                    : 'Point the domain at this server once the site is created.'
+                                    ? `Every app gets a free ${freeDomain} subdomain.`
+                                    : 'Point the domain at this server once the app is created.'
                             }
                             action={
                                 <SegmentedControl
@@ -1173,7 +1173,7 @@ export default function SitesCreate({
 
                         <FormSection
                             title="Database"
-                            description="Connect a database and its credentials are added to the site's environment."
+                            description="Connect a database and its credentials are added to the app's environment."
                             action={
                                 <Switch
                                     aria-label="Connect a database"
@@ -1198,11 +1198,11 @@ export default function SitesCreate({
                         </FormSection>
 
                         <FormSection
-                            title="Isolate this site"
-                            description="Recommended. Runs the site as its own system user, so if it's ever hacked it can't reach your other sites or take over the server."
+                            title="Isolate this app"
+                            description="Recommended. Runs the app as its own system user, so if it's ever hacked it can't reach your other apps or take over the server."
                             action={
                                 <Switch
-                                    aria-label="Isolate this site"
+                                    aria-label="Isolate this app"
                                     checked={form.data.isolated}
                                     onCheckedChange={(checked) =>
                                         form.setData('isolated', checked)
@@ -1241,7 +1241,7 @@ export default function SitesCreate({
                                 value: selectedDatabase?.name ?? null,
                             },
                         ]}
-                        submitLabel="Create site"
+                        submitLabel="Create app"
                         processing={form.processing}
                         disabled={isSubmitBlocked}
                         cancelHref={teamPath(`/servers/${serverData.id}`)}

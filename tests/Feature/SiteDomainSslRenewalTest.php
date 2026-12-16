@@ -34,7 +34,7 @@ it('dispatches IssueSslForDomainJob for a verified custom domain', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}/ssl/renew");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}/ssl/renew");
 
     $response->assertRedirect();
     expect(session('success'))->toContain('Renewing SSL certificate');
@@ -52,7 +52,7 @@ it('returns error and does not dispatch for an unverified custom domain', functi
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}/ssl/renew");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}/ssl/renew");
 
     $response->assertRedirect();
     expect(session('error'))->toContain('Verify the domain');
@@ -68,7 +68,7 @@ it('returns error and does not dispatch for a system domain', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}/ssl/renew");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}/ssl/renew");
 
     $response->assertRedirect();
     expect(session('error'))->toContain('Only custom domains');
@@ -83,7 +83,7 @@ it('requires authentication', function () {
         'verified_at' => now(),
     ]);
 
-    $response = $this->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}/ssl/renew");
+    $response = $this->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}/ssl/renew");
 
     $response->assertRedirect('/login');
 });
@@ -102,7 +102,7 @@ it('requires team membership', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$otherTeam->slug}/servers/{$otherServer->id}/sites/{$otherSite->id}/domains/{$domain->ulid}/ssl/renew");
+        ->post("/{$otherTeam->slug}/servers/{$otherServer->id}/apps/{$otherSite->id}/domains/{$domain->ulid}/ssl/renew");
 
     $response->assertForbidden();
 

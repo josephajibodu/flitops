@@ -155,11 +155,11 @@ it('warns about a Next.js app that will not work as a static site', function (ar
 })->with([
     'no static export in its config' => [
         ['next.config.ts' => 'export default { reactStrictMode: true };'],
-        "This Next.js app isn't set up to export plain files (output: 'export' in its Next.js config). It needs a running Node server, which FlitOps can't provide yet, so the site won't work as it is.",
+        "This Next.js app isn't set up to export plain files (output: 'export' in its Next.js config). It needs a running Node server, which FlitOps can't provide yet, so the app won't work as it is.",
     ],
     'no config file at all' => [
         [],
-        "This Next.js app isn't set up to export plain files (output: 'export' in its Next.js config). It needs a running Node server, which FlitOps can't provide yet, so the site won't work as it is.",
+        "This Next.js app isn't set up to export plain files (output: 'export' in its Next.js config). It needs a running Node server, which FlitOps can't provide yet, so the app won't work as it is.",
     ],
     'a static export without trailing slashes' => [
         ['next.config.js' => 'module.exports = { output: "export" };'],

@@ -128,10 +128,10 @@ export default function SitesShow({
     if (!siteData?.id) {
         return (
             <AppLayout breadcrumbs={[]}>
-                <Head title="Site" />
+                <Head title="App" />
                 <div className="flex h-full flex-1 flex-col items-center justify-center gap-4 p-4">
                     <p className="text-sm text-muted-foreground">
-                        Loading site...
+                        Loading app...
                     </p>
                 </div>
             </AppLayout>
@@ -146,7 +146,7 @@ export default function SitesShow({
         },
         {
             title: siteData.domain,
-            href: teamPath(`/servers/${serverId}/sites/${siteData.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${siteData.id}`),
         },
     ];
 
@@ -163,7 +163,7 @@ export default function SitesShow({
 
     const confirmDelete = () => {
         setIsDeleting(true);
-        router.delete(teamPath(`/servers/${serverId}/sites/${siteData.id}`), {
+        router.delete(teamPath(`/servers/${serverId}/apps/${siteData.id}`), {
             onFinish: () => {
                 setIsDeleting(false);
                 setDeleteDialogOpen(false);
@@ -174,7 +174,7 @@ export default function SitesShow({
     const confirmIsolate = () => {
         setIsIsolating(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${siteData.id}/isolate`),
+            teamPath(`/servers/${serverId}/apps/${siteData.id}/isolate`),
             {},
             {
                 preserveScroll: true,
@@ -199,7 +199,7 @@ export default function SitesShow({
     const handleDeploy = () => {
         setIsDeploying(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${siteData.id}/deployments`),
+            teamPath(`/servers/${serverId}/apps/${siteData.id}/deployments`),
             {},
             {
                 preserveScroll: true,
@@ -272,7 +272,7 @@ export default function SitesShow({
                                         valueClassName="font-mono"
                                     />
                                     <DetailRow
-                                        label="Site ID"
+                                        label="App ID"
                                         value={String(siteData.id)}
                                         valueClassName="font-mono"
                                     />
@@ -306,9 +306,9 @@ export default function SitesShow({
                                         can('manage_sites') && (
                                             <div className="space-y-2 border-t pt-4">
                                                 <p className="text-xs text-muted-foreground">
-                                                    This site shares the server
+                                                    This app shares the server
                                                     user, so if it's hacked it
-                                                    can reach your other sites
+                                                    can reach your other apps
                                                     and the server.
                                                 </p>
                                                 <Button
@@ -328,7 +328,7 @@ export default function SitesShow({
                                                         )
                                                     }
                                                 >
-                                                    Isolate this site
+                                                    Isolate this app
                                                 </Button>
                                                 {errors?.isolate && (
                                                     <p className="text-xs text-destructive">
@@ -362,11 +362,11 @@ export default function SitesShow({
                                 <WarningCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
                                 <div className="flex-1 space-y-1">
                                     <p className="font-medium text-red-800 dark:text-red-200">
-                                        Site creation failed
+                                        App creation failed
                                     </p>
                                     <p className="text-red-700 dark:text-red-300">
                                         {siteData.error_message ??
-                                            'An unexpected error occurred while creating this site.'}
+                                            'An unexpected error occurred while creating this app.'}
                                     </p>
                                 </div>
                                 {siteData.creation_failed &&
@@ -447,10 +447,10 @@ export default function SitesShow({
                                         <DropdownMenuItem asChild>
                                             <Link
                                                 href={teamPath(
-                                                    `/servers/${serverId}/sites/${siteData.id}/edit`,
+                                                    `/servers/${serverId}/apps/${siteData.id}/edit`,
                                                 )}
                                             >
-                                                Edit Site
+                                                Edit App
                                             </Link>
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />
@@ -462,7 +462,7 @@ export default function SitesShow({
                                             }
                                         >
                                             <TrashIcon className="h-4 w-4" />
-                                            Delete Site
+                                            Delete App
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -499,7 +499,7 @@ export default function SitesShow({
                                     ))}
                                     <Link
                                         href={teamPath(
-                                            `/servers/${serverId}/sites/${siteData.id}/domains`,
+                                            `/servers/${serverId}/apps/${siteData.id}/domains`,
                                         )}
                                         className="text-muted-foreground hover:text-foreground"
                                     >
@@ -654,7 +654,7 @@ export default function SitesShow({
                                         ) : (
                                             <Link
                                                 href={teamPath(
-                                                    `/servers/${serverId}/sites/${siteData.id}/database`,
+                                                    `/servers/${serverId}/apps/${siteData.id}/database`,
                                                 )}
                                                 className="text-link hover:underline"
                                             >
@@ -666,7 +666,7 @@ export default function SitesShow({
                                     {databaseConnection ? (
                                         <Link
                                             href={teamPath(
-                                                `/servers/${serverId}/sites/${siteData.id}/database`,
+                                                `/servers/${serverId}/apps/${siteData.id}/database`,
                                             )}
                                             className="font-mono text-link hover:underline"
                                         >
@@ -728,7 +728,7 @@ export default function SitesShow({
                                     <div className="space-y-1">
                                         <CardTitle>Deployments</CardTitle>
                                         <CardDescription>
-                                            Recent deployments for this site.
+                                            Recent deployments for this app.
                                         </CardDescription>
                                     </div>
                                     {deployments.length > 0 && (
@@ -739,7 +739,7 @@ export default function SitesShow({
                                         >
                                             <Link
                                                 href={teamPath(
-                                                    `/servers/${serverId}/sites/${siteData.id}/deployments`,
+                                                    `/servers/${serverId}/apps/${siteData.id}/deployments`,
                                                 )}
                                             >
                                                 View all
@@ -753,7 +753,7 @@ export default function SitesShow({
                                         description={
                                             can('deploy')
                                                 ? 'Deployments will appear here once you trigger your first deployment.'
-                                                : 'Deployments will appear here once the site is deployed.'
+                                                : 'Deployments will appear here once the app is deployed.'
                                         }
                                         action={
                                             <Button
@@ -763,7 +763,7 @@ export default function SitesShow({
                                             >
                                                 <Link
                                                     href={teamPath(
-                                                        `/servers/${serverId}/sites/${siteData.id}/deployments`,
+                                                        `/servers/${serverId}/apps/${siteData.id}/deployments`,
                                                     )}
                                                 >
                                                     Go to Deployments
@@ -796,7 +796,7 @@ export default function SitesShow({
                                                     <TableCell className="font-mono">
                                                         <Link
                                                             href={teamPath(
-                                                                `/servers/${serverId}/sites/${siteData.id}/deployments/${d.id}`,
+                                                                `/servers/${serverId}/apps/${siteData.id}/deployments/${d.id}`,
                                                             )}
                                                             className="hover:underline"
                                                         >
@@ -849,7 +849,7 @@ export default function SitesShow({
                                 <div className="space-y-1">
                                     <CardTitle>Workers</CardTitle>
                                     <CardDescription>
-                                        Supervisor-style workers for this site.
+                                        Supervisor-style workers for this app.
                                     </CardDescription>
                                 </div>
                                 <Table>
@@ -879,7 +879,7 @@ export default function SitesShow({
                                                                 'manage_processes',
                                                             )
                                                                 ? 'Add workers from the Processes tab.'
-                                                                : 'Workers for this site will appear here.'
+                                                                : 'Workers for this app will appear here.'
                                                         }
                                                     />
                                                 </TableCell>
@@ -916,7 +916,7 @@ export default function SitesShow({
                                 <div className="space-y-1">
                                     <CardTitle>Cron jobs</CardTitle>
                                     <CardDescription>
-                                        Scheduled cron jobs for this site.
+                                        Scheduled cron jobs for this app.
                                     </CardDescription>
                                 </div>
                                 <Table>
@@ -943,7 +943,7 @@ export default function SitesShow({
                                                                 'manage_processes',
                                                             )
                                                                 ? 'Add cron jobs from the Processes tab.'
-                                                                : 'Cron jobs for this site will appear here.'
+                                                                : 'Cron jobs for this app will appear here.'
                                                         }
                                                     />
                                                 </TableCell>
@@ -998,9 +998,9 @@ export default function SitesShow({
             <ConfirmDialog
                 open={isolateDialogOpen}
                 onOpenChange={setIsolateDialogOpen}
-                title="Isolate this site"
-                description={`${siteData.domain} will get its own system user, and its files will move into that user's home folder. The site will be unavailable for a few seconds while this happens. If anything goes wrong, the site is put back exactly as it was.`}
-                confirmLabel="Isolate site"
+                title="Isolate this app"
+                description={`${siteData.domain} will get its own system user, and its files will move into that user's home folder. The app will be unavailable for a few seconds while this happens. If anything goes wrong, the app is put back exactly as it was.`}
+                confirmLabel="Isolate app"
                 onConfirm={confirmIsolate}
                 loading={isIsolating}
             />
@@ -1008,9 +1008,9 @@ export default function SitesShow({
             <ConfirmDialog
                 open={deleteDialogOpen}
                 onOpenChange={setDeleteDialogOpen}
-                title="Delete Site"
-                description={`Are you sure you want to delete "${siteData.domain}"? This will permanently remove the site, its files, Nginx configuration, and any associated deploy keys. This action cannot be undone.`}
-                confirmLabel="Delete Site"
+                title="Delete App"
+                description={`Are you sure you want to delete "${siteData.domain}"? This will permanently remove the app, its files, Nginx configuration, and any associated deploy keys. This action cannot be undone.`}
+                confirmLabel="Delete App"
                 variant="destructive"
                 onConfirm={confirmDelete}
                 loading={isDeleting}

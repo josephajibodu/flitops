@@ -48,7 +48,7 @@ class SyncSshKeyJob implements ShouldQueue
 
         try {
             if ($this->site && (! $this->site->isIsolated() || $this->site->server_id !== $this->server->id)) {
-                throw new RuntimeException("Site {$this->site->id} isn't an isolated site on server {$this->server->id}.");
+                throw new RuntimeException("App {$this->site->id} isn't an isolated app on server {$this->server->id}.");
             }
 
             $this->updatePlacement($systemUser, ['status' => SshKeyStatus::Syncing]);

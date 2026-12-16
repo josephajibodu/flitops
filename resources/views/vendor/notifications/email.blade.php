@@ -1,6 +1,6 @@
 <?php
     // The headline is the greeting if one is set, otherwise the subject. A
-    // subject such as "Site down: shop.example.com" is split at the colon so
+    // subject such as "App down: shop.example.com" is split at the colon so
     // what it is about shows in the lighter second tone, as on the website.
     $title = ! empty($greeting) ? $greeting : ($subject ?? config('app.name'));
     [$headline, $accent] = str_contains($title, ': ')

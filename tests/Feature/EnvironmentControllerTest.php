@@ -31,7 +31,7 @@ beforeEach(function () {
 describe('show', function () {
     it('renders the environment page', function () {
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment");
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment");
 
         $response->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
@@ -49,7 +49,7 @@ describe('show', function () {
         $this->mock(SshService::class)->shouldReceive('connect')->once()->andReturn($connection);
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment")
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->where('env_content', $expected))
             );
@@ -62,14 +62,14 @@ describe('show', function () {
         $this->mock(SshService::class)->shouldReceive('connect')->andThrow(new RuntimeException('Connection timed out'));
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment")
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->where('env_content', null))
             );
     });
 
     it('requires authentication', function () {
-        $response = $this->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment");
+        $response = $this->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment");
 
         $response->assertRedirect('/login');
     });
@@ -81,7 +81,7 @@ describe('show', function () {
         $otherSite = Site::factory()->create(['server_id' => $otherServer->id]);
 
         $response = $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$otherServer->id}/sites/{$otherSite->id}/environment");
+            ->get("/{$this->team->slug}/servers/{$otherServer->id}/apps/{$otherSite->id}/environment");
 
         $response->assertNotFound();
     });
@@ -94,7 +94,7 @@ describe('update', function () {
         $envContent = "APP_NAME=MyApp\nAPP_ENV=production\n\nDB_HOST=localhost";
 
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => $envContent,
             ]);
 
@@ -112,7 +112,7 @@ describe('update', function () {
         $envContent = "APP_NAME=MyApp\n\nDB_HOST=localhost\n\n# Section comment\nCACHE_DRIVER=redis";
 
         $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => $envContent,
             ]);
 
@@ -124,7 +124,7 @@ describe('update', function () {
         Queue::fake();
 
         $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => "APP_NAME=MyApp\nDB_HOST=localhost",
             ]);
 
@@ -139,7 +139,7 @@ describe('update', function () {
         $this->site->environmentVariables()->create(['key' => 'OLD_KEY', 'value' => 'old_value']);
 
         $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => 'APP_NAME=MyApp',
             ]);
 
@@ -153,7 +153,7 @@ describe('update', function () {
         Queue::fake();
 
         $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => 'APP_NAME=MyApp',
                 'clear_config_cache' => true,
             ]);
@@ -163,7 +163,7 @@ describe('update', function () {
 
     it('rejects invalid env key format', function () {
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => '123INVALID=value',
             ]);
 
@@ -172,7 +172,7 @@ describe('update', function () {
 
     it('rejects lines without an equals sign', function () {
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => 'BADLINE',
             ]);
 
@@ -180,7 +180,7 @@ describe('update', function () {
     });
 
     it('requires authentication', function () {
-        $response = $this->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+        $response = $this->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
             'env_content' => 'APP_NAME=MyApp',
         ]);
 
@@ -194,7 +194,7 @@ describe('update', function () {
         $otherSite = Site::factory()->create(['server_id' => $otherServer->id]);
 
         $response = $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$otherServer->id}/sites/{$otherSite->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$otherServer->id}/apps/{$otherSite->id}/environment", [
                 'env_content' => 'APP_NAME=MyApp',
             ]);
 
@@ -208,7 +208,7 @@ describe('activity log', function () {
         $this->site->update(['env_content' => "APP_NAME=Old\nAPP_DEBUG=true\nKEEP=same"]);
 
         $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => "APP_NAME=New\nKEEP=same\nMAIL_HOST=smtp.example.com",
             ])
             ->assertRedirect();
@@ -233,7 +233,7 @@ describe('activity log', function () {
         $this->site->update(['env_content' => 'APP_NAME=Same']);
 
         $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => 'APP_NAME=Same',
             ]);
 
@@ -244,7 +244,7 @@ describe('activity log', function () {
         Queue::fake();
 
         $this->actingAs($this->user)
-            ->put("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment", [
+            ->put("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment", [
                 'env_content' => 'APP_NAME=MyApp',
             ]);
 
@@ -265,7 +265,7 @@ describe('activity log', function () {
         ActivityLog::factory()->forSite($otherSite)->create();
 
         $this->actingAs($this->user)
-            ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/environment")
+            ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/environment")
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->has('history', 1)
                 ->where('history.0.changed_keys', ['DB_PASSWORD'])

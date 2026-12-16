@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Site;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CheckSiteNameRequest extends FormRequest
@@ -13,7 +14,7 @@ class CheckSiteNameRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -33,7 +34,7 @@ class CheckSiteNameRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'site_name.regex' => 'Site name can only contain letters, numbers, and hyphens.',
+            'site_name.regex' => 'App name can only contain letters, numbers, and hyphens.',
         ];
     }
 }

@@ -30,7 +30,7 @@ it('shares sites for the current server on site pages', function () {
         ->create();
 
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$sites[0]->id}/domains");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$sites[0]->id}/domains");
 
     $response->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page

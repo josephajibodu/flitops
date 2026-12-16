@@ -29,9 +29,9 @@ const practices = [
         area: 'On your servers',
         items: [
             {
-                title: 'Site isolation',
+                title: 'App isolation',
                 description:
-                    'Each site can run as its own Linux user, so one compromised application cannot read another’s files.',
+                    'Each app can run as its own Linux user, so one compromised app cannot read another’s files.',
             },
             {
                 title: 'Pinned host keys',
@@ -76,7 +76,7 @@ const practices = [
             {
                 title: 'Private deploy webhooks',
                 description:
-                    'Each site’s deploy webhook is addressed by its own long, random secret, so no one can trigger a deploy by guessing a URL.',
+                    'Each app’s deploy webhook is addressed by its own long, random secret, so no one can trigger a deploy by guessing a URL.',
             },
         ],
     },

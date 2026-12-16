@@ -121,7 +121,7 @@ class StoreSiteRequest extends FormRequest
     {
         return [
             'domain.regex' => 'Please enter a valid domain name (e.g., example.com).',
-            'site_name.regex' => 'Site name can only contain letters, numbers, and hyphens.',
+            'site_name.regex' => 'App name can only contain letters, numbers, and hyphens.',
             'package_manager.in' => 'Package manager must be one of: none, npm, pnpm, yarn, bun.',
             'aliases.*.regex' => 'Please enter valid domain aliases.',
             'directory.regex' => 'Directory must start with / and contain only letters, numbers, dots, underscores, and hyphens, without "..".',
@@ -129,7 +129,7 @@ class StoreSiteRequest extends FormRequest
             'repository.regex' => 'Repository should be in format: username/repository.',
             'branch.regex' => 'Branch name contains invalid characters.',
             'server_database_id.exists' => 'The selected database is not on this server or a server connected to it.',
-            'isolated.boolean' => 'Choose whether to isolate this site.',
+            'isolated.boolean' => 'Choose whether to isolate this app.',
         ];
     }
 

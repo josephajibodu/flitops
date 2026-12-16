@@ -43,7 +43,7 @@ const featureGroups = [
     },
     {
         id: 'deployments',
-        title: 'Sites and deployments',
+        title: 'Apps and deployments',
         summary:
             'Push code and let flitops take it from repository to production.',
         items: [
@@ -98,7 +98,7 @@ const featureGroups = [
             {
                 title: 'Nginx, editable and versioned',
                 description:
-                    'Edit site Nginx files in the browser with full history, and restore any earlier version.',
+                    'Edit each app’s Nginx files in the browser with full history, and restore any earlier version.',
             },
         ],
     },
@@ -154,12 +154,12 @@ const featureGroups = [
             {
                 title: 'Commands and logs',
                 description:
-                    'Run one-off commands against a site, and read application and server logs without SSH.',
+                    'Run one-off commands against an app, and read application and server logs without SSH.',
             },
             {
                 title: 'Uptime monitoring',
                 description:
-                    'Every site is checked continuously, so you hear about downtime before your users tell you.',
+                    'Every app is checked continuously, so you hear about downtime before your users tell you.',
             },
         ],
     },

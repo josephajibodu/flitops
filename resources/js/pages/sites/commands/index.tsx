@@ -125,7 +125,7 @@ export default function SiteCommandsIndex({
     const isLogsRunFinished = Boolean(logsRun?.finished_at);
     const logsOutputUrl = logsRunId
         ? teamPath(
-              `/servers/${serverId}/sites/${siteId}/command-runs/${logsRunId}`,
+              `/servers/${serverId}/apps/${siteId}/command-runs/${logsRunId}`,
           )
         : null;
 
@@ -179,12 +179,12 @@ export default function SiteCommandsIndex({
             href: teamPath(`/servers/${serverId}`),
         },
         {
-            title: site?.domain ?? 'Site',
-            href: teamPath(`/servers/${serverId}/sites/${siteId}`),
+            title: site?.domain ?? 'App',
+            href: teamPath(`/servers/${serverId}/apps/${siteId}`),
         },
         {
             title: 'Commands',
-            href: teamPath(`/servers/${serverId}/sites/${siteId}/command-runs`),
+            href: teamPath(`/servers/${serverId}/apps/${siteId}/command-runs`),
         },
     ];
 
@@ -203,7 +203,7 @@ export default function SiteCommandsIndex({
         if (!serverId || !siteId) return;
         setIsSubmitting(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${siteId}/command-runs`),
+            teamPath(`/servers/${serverId}/apps/${siteId}/command-runs`),
             { command },
             {
                 preserveScroll: true,
@@ -258,7 +258,7 @@ export default function SiteCommandsIndex({
                 String(siteId ?? ''),
             )}
         >
-            <Head title={`Commands - ${site?.domain ?? 'Site'}`} />
+            <Head title={`Commands - ${site?.domain ?? 'App'}`} />
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <div className="flex items-start justify-between gap-4">
@@ -267,7 +267,7 @@ export default function SiteCommandsIndex({
                             Commands
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Run commands on the server in this site’s directory.
+                            Run commands on the server in this app’s directory.
                         </p>
                     </div>
                     {canRunCommands && (
@@ -289,7 +289,7 @@ export default function SiteCommandsIndex({
                             description={
                                 canRunCommands
                                     ? 'Run a command to see output and history here.'
-                                    : 'Commands run on this site will appear here.'
+                                    : 'Commands run on this app will appear here.'
                             }
                         />
                     ) : (
@@ -416,7 +416,7 @@ export default function SiteCommandsIndex({
                                 htmlFor="command-input"
                                 className="block text-sm font-medium text-muted-foreground"
                             >
-                                Command (runs in site root on the server)
+                                Command (runs in app root on the server)
                             </label>
                             <textarea
                                 id="command-input"
@@ -470,7 +470,7 @@ export default function SiteCommandsIndex({
                         <span className="h-3 w-3 shrink-0 rounded-full bg-yellow-500/80" />
                         <span className="h-3 w-3 shrink-0 rounded-full bg-green-500/80" />
                         <DialogTitle className="ml-2 truncate font-mono text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                            {site?.domain ?? 'site'}
+                            {site?.domain ?? 'app'}
                         </DialogTitle>
                     </DialogHeader>
                     <div className="max-h-[70vh] min-h-[280px] overflow-y-auto p-4 font-mono text-[13px] leading-relaxed text-zinc-900 dark:text-zinc-100">

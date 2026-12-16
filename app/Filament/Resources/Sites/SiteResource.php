@@ -34,6 +34,10 @@ class SiteResource extends ReadOnlyResource
 {
     protected static ?string $model = Site::class;
 
+    protected static ?string $slug = 'apps';
+
+    protected static ?string $modelLabel = 'app';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGlobeAlt;
 
     protected static string|UnitEnum|null $navigationGroup = 'Infrastructure';
@@ -54,7 +58,7 @@ class SiteResource extends ReadOnlyResource
     {
         return $schema
             ->components([
-                Section::make('Site')
+                Section::make('App')
                     ->columns(4)
                     ->columnSpanFull()
                     ->schema([

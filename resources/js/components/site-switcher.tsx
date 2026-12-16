@@ -39,10 +39,10 @@ export function resolveCurrentSite(prop: unknown): { id: number; domain: string 
 
 /**
  * Returns the index of the breadcrumb that represents the site overview,
- * identified by an href ending in `/servers/{id}/sites/{siteId}`.
+ * identified by an href ending in `/servers/{id}/apps/{siteId}`.
  */
 export function findSiteBreadcrumbIndex(breadcrumbs: BreadcrumbItemType[]): number {
-    return breadcrumbs.findIndex((b) => /\/servers\/\d+\/sites\/\d+$/.test(b.href));
+    return breadcrumbs.findIndex((b) => /\/servers\/\d+\/apps\/\d+$/.test(b.href));
 }
 
 export function SiteBreadcrumbSwitcher({
@@ -74,7 +74,7 @@ export function SiteBreadcrumbSwitcher({
 
                 return { id: currentSite.id, label: currentSite.domain };
             }}
-            menuLabel="Switch site"
+            menuLabel="Switch app"
             items={items}
             onSelect={(site) => {
                 const currentSite = resolveCurrentSite(pageProps.site);
@@ -85,7 +85,7 @@ export function SiteBreadcrumbSwitcher({
                 }
 
                 switchToItem(
-                    teamPath(`/servers/${currentServer.id}/sites/${site.id}`),
+                    teamPath(`/servers/${currentServer.id}/apps/${site.id}`),
                     site,
                     currentSite.id,
                 );

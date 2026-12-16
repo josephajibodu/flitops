@@ -91,8 +91,8 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Servers', href: teamPath('/servers') },
         { title: server?.name || site.server?.name || 'Server', href: teamPath(`/servers/${serverId}`) },
-        { title: site.domain, href: teamPath(`/servers/${serverId}/sites/${site.id}`) },
-        { title: 'Domains', href: teamPath(`/servers/${serverId}/sites/${site.id}/domains`) },
+        { title: site.domain, href: teamPath(`/servers/${serverId}/apps/${site.id}`) },
+        { title: 'Domains', href: teamPath(`/servers/${serverId}/apps/${site.id}/domains`) },
     ];
 
     const sortedDomains = [...domainList].sort((a, b) => {
@@ -114,7 +114,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
         setValidating(true);
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         try {
-            const res = await fetch(teamPath(`/servers/${serverId}/sites/${site.id}/domains/validate`), {
+            const res = await fetch(teamPath(`/servers/${serverId}/apps/${site.id}/domains/validate`), {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -144,7 +144,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
     }
 
     function submitAddDomain() {
-        addForm.post(teamPath(`/servers/${serverId}/sites/${site.id}/domains`), {
+        addForm.post(teamPath(`/servers/${serverId}/apps/${site.id}/domains`), {
             preserveScroll: true,
             onSuccess: () => {
                 setSheetOpen(false);
@@ -168,7 +168,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Domains</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">Manage your site&apos;s hostnames and DNS instructions.</p>
+                    <p className="text-muted-foreground mt-1 text-sm">Manage your app&apos;s hostnames and DNS instructions.</p>
                 </div>
 
                 <div className="flex flex-col gap-6">
@@ -196,7 +196,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                         <div className="border-muted-foreground/25 text-muted-foreground rounded-lg border border-dashed px-6 py-10 text-center">
                             <p className="text-foreground font-medium">No domains yet</p>
                             <p className="mt-1 text-sm">
-                                {canManageDomains ? 'Add your first custom domain above.' : 'Domains added to this site will appear here.'}
+                                {canManageDomains ? 'Add your first custom domain above.' : 'Domains added to this app will appear here.'}
                             </p>
                         </div>
                     ) : (
@@ -227,7 +227,7 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                     <SheetHeader>
                         <SheetTitle>Add {addForm.data.hostname || 'domain'}</SheetTitle>
                         <SheetDescription>
-                            This hostname will route to your site. Choose wildcard and www handling below.
+                            This hostname will route to your app. Choose wildcard and www handling below.
                         </SheetDescription>
                     </SheetHeader>
 
@@ -321,12 +321,12 @@ export default function SiteDomainsIndex({ server: serverProp, site: siteProp, d
                 open={domainToDelete !== null}
                 onOpenChange={(open) => { if (!open) setDomainToDelete(null); }}
                 title={`Remove ${domainToDelete?.hostname ?? 'domain'}?`}
-                description="This will remove the domain from this site and clean up its nginx configuration."
+                description="This will remove the domain from this app and clean up its nginx configuration."
                 confirmLabel="Remove"
                 variant="destructive"
                 onConfirm={() => {
                     if (!domainToDelete) return;
-                    router.delete(teamPath(`/servers/${serverId}/sites/${site.id}/domains/${domainToDelete.ulid}`), {
+                    router.delete(teamPath(`/servers/${serverId}/apps/${site.id}/domains/${domainToDelete.ulid}`), {
                         onFinish: () => setDomainToDelete(null),
                     });
                 }}
@@ -384,7 +384,7 @@ function DomainRow({
 
     function handleVerify() {
         setVerifying(true);
-        router.post(teamPath(`/servers/${serverId}/sites/${siteId}/domains/${domain.ulid}/verify`), {}, { preserveScroll: true });
+        router.post(teamPath(`/servers/${serverId}/apps/${siteId}/domains/${domain.ulid}/verify`), {}, { preserveScroll: true });
     }
 
     return (
@@ -426,7 +426,7 @@ function DomainRow({
                     {!isDeleting && domain.type === 'system' && (
                         <span
                             className="border-muted-foreground/40 text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium"
-                            title={`Free hostname included with every site (${freeDomain})`}
+                            title={`Free hostname included with every app (${freeDomain})`}
                         >
                             <LockIcon className="size-3" /> Free domain
                         </span>
@@ -526,7 +526,7 @@ function DomainRow({
                         {canManage && domain.type === 'custom' && domain.is_verified && (
                             <DropdownMenuItem
                                 onClick={() =>
-                                    router.post(teamPath(`/servers/${serverId}/sites/${siteId}/domains/${domain.ulid}/ssl/renew`))
+                                    router.post(teamPath(`/servers/${serverId}/apps/${siteId}/domains/${domain.ulid}/ssl/renew`))
                                 }
                             >
                                 <LockIcon className="size-4" /> Renew SSL
@@ -535,7 +535,7 @@ function DomainRow({
                         {canManage && !domain.is_primary && domain.is_enabled && (
                             <DropdownMenuItem
                                 onClick={() =>
-                                    router.post(teamPath(`/servers/${serverId}/sites/${siteId}/domains/${domain.ulid}/primary`))
+                                    router.post(teamPath(`/servers/${serverId}/apps/${siteId}/domains/${domain.ulid}/primary`))
                                 }
                             >
                                 Set as primary
@@ -544,7 +544,7 @@ function DomainRow({
                         {canManage && (
                             <DropdownMenuItem
                                 onClick={() =>
-                                    router.patch(teamPath(`/servers/${serverId}/sites/${siteId}/domains/${domain.ulid}`), {
+                                    router.patch(teamPath(`/servers/${serverId}/apps/${siteId}/domains/${domain.ulid}`), {
                                         is_enabled: !domain.is_enabled,
                                     })
                                 }

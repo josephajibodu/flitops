@@ -178,7 +178,7 @@ export default function SiteNginxIndex({
         setIsSaving(true);
         router.put(
             teamPath(
-                `/servers/${serverId}/sites/${site.id}/nginx/${selectedFile.id}`,
+                `/servers/${serverId}/apps/${site.id}/nginx/${selectedFile.id}`,
             ),
             { content: editorContent },
             {
@@ -191,7 +191,7 @@ export default function SiteNginxIndex({
     const handleCreate = () => {
         setIsCreating(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${site.id}/nginx`),
+            teamPath(`/servers/${serverId}/apps/${site.id}/nginx`),
             {
                 domain_id: parseInt(createDomainId),
                 section: createSection,
@@ -217,7 +217,7 @@ export default function SiteNginxIndex({
         setIsRenaming(true);
         router.patch(
             teamPath(
-                `/servers/${serverId}/sites/${site.id}/nginx/${renameDialog.id}/rename`,
+                `/servers/${serverId}/apps/${site.id}/nginx/${renameDialog.id}/rename`,
             ),
             { name: renameName },
             {
@@ -233,7 +233,7 @@ export default function SiteNginxIndex({
         setIsDeleting(true);
         router.delete(
             teamPath(
-                `/servers/${serverId}/sites/${site.id}/nginx/${deleteDialog.id}`,
+                `/servers/${serverId}/apps/${site.id}/nginx/${deleteDialog.id}`,
             ),
             {
                 preserveScroll: true,
@@ -252,7 +252,7 @@ export default function SiteNginxIndex({
     const handleRefresh = () => {
         setIsRefreshing(true);
         router.post(
-            teamPath(`/servers/${serverId}/sites/${site.id}/nginx/refresh`),
+            teamPath(`/servers/${serverId}/apps/${site.id}/nginx/refresh`),
             {},
             {
                 preserveScroll: true,
@@ -264,7 +264,7 @@ export default function SiteNginxIndex({
     const handleRestore = (historyId: number) => {
         router.post(
             teamPath(
-                `/servers/${serverId}/sites/${site.id}/nginx-history/${historyId}/restore`,
+                `/servers/${serverId}/apps/${site.id}/nginx-history/${historyId}/restore`,
             ),
             {},
             { preserveScroll: true },
@@ -305,11 +305,11 @@ export default function SiteNginxIndex({
         },
         {
             title: site.domain,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}`),
         },
         {
             title: webServer,
-            href: teamPath(`/servers/${serverId}/sites/${site.id}/nginx`),
+            href: teamPath(`/servers/${serverId}/apps/${site.id}/nginx`),
         },
     ];
 
@@ -756,8 +756,8 @@ export default function SiteNginxIndex({
                         <DialogTitle>New {webServer} file</DialogTitle>
                         <DialogDescription>
                             flitops checks the file before applying it. If{' '}
-                            {webServer} rejects it, nothing changes on your
-                            site.
+                            {webServer} rejects it, nothing changes for your
+                            app.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">

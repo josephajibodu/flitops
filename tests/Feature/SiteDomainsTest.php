@@ -32,7 +32,7 @@ beforeEach(function () {
 
 it('shows domains page', function () {
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains");
 
     $response->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -43,7 +43,7 @@ it('shows domains page', function () {
 
 it('refreshes the domains when the site broadcasts a domain change', function () {
     $response = $this->actingAs($this->user)
-        ->get("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains");
+        ->get("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains");
 
     expect(liveProps($response))->toBe([
         'domains' => ["private:site.{$this->site->id} site.domains.updated"],
@@ -52,7 +52,7 @@ it('refreshes the domains when the site broadcasts a domain change', function ()
 
 it('validates a new hostname', function () {
     $response = $this->actingAs($this->user)
-        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/validate", [
+        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/validate", [
             'hostname' => 'brand-new-domain.com',
         ]);
 
@@ -73,7 +73,7 @@ it('rejects duplicate hostname on another site', function () {
         ]);
 
     $response = $this->actingAs($this->user)
-        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/validate", [
+        ->postJson("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/validate", [
             'hostname' => 'taken.com',
         ]);
 
@@ -84,7 +84,7 @@ it('stores a custom domain with a verification token and dispatches nginx sync',
     Queue::fake();
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains", [
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains", [
             'hostname' => 'my-custom.com',
             'wildcard_enabled' => false,
             'www_redirect' => WwwRedirect::FromWww->value,
@@ -113,7 +113,7 @@ it('dispatches verify job for an unverified custom domain', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}/verify");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}/verify");
 
     $response->assertRedirect();
 
@@ -128,7 +128,7 @@ it('returns error when attempting to verify a system domain', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}/verify");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}/verify");
 
     $response->assertRedirect();
     expect(session('error'))->toContain('Only custom domains');
@@ -146,7 +146,7 @@ it('returns success immediately when domain is already verified', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}/verify");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}/verify");
 
     $response->assertRedirect();
     expect(session('success'))->toContain('already verified');
@@ -166,7 +166,7 @@ it('dispatches delete job when removing a custom domain', function () {
         ]);
 
     $response = $this->actingAs($this->user)
-        ->delete("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$custom->ulid}");
+        ->delete("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$custom->ulid}");
 
     $response->assertRedirect();
 
@@ -193,7 +193,7 @@ it('prevents deleting the last domain', function () {
     $system?->forceDelete();
 
     $response = $this->actingAs($this->user)
-        ->delete("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$custom->ulid}");
+        ->delete("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$custom->ulid}");
 
     $response->assertRedirect();
     expect(session('error'))->toContain('at least one domain');
@@ -209,7 +209,7 @@ it('prevents deleting a system domain', function () {
     ]);
 
     $response = $this->actingAs($this->user)
-        ->delete("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$system->ulid}");
+        ->delete("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$system->ulid}");
 
     $response->assertRedirect();
     expect(session('error'))->toContain('system domain');
@@ -229,7 +229,7 @@ it('sets primary domain', function () {
         ]);
 
     $response = $this->actingAs($this->user)
-        ->post("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$custom->ulid}/primary");
+        ->post("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$custom->ulid}/primary");
 
     $response->assertRedirect();
 
@@ -252,7 +252,7 @@ it('requests the certificate again, after the config, when a www redirect starts
     ]);
 
     $this->actingAs($this->user)
-        ->patch("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}", ['www_redirect' => $to->value])
+        ->patch("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}", ['www_redirect' => $to->value])
         ->assertRedirect();
 
     Bus::assertChained([SyncSiteNginxJob::class, IssueSslForDomainJob::class]);
@@ -273,7 +273,7 @@ it('only rebuilds the config when a www change leaves the certificate\'s names a
     ]);
 
     $this->actingAs($this->user)
-        ->patch("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$domain->ulid}", ['www_redirect' => $to->value])
+        ->patch("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$domain->ulid}", ['www_redirect' => $to->value])
         ->assertRedirect();
 
     Bus::assertDispatched(SyncSiteNginxJob::class);
@@ -290,7 +290,7 @@ it('refuses to change a domain through a different site\'s address', function ()
     $otherDomain = SiteDomain::factory()->for($otherSite)->create(['hostname' => 'other.example.com']);
 
     $this->actingAs($this->user)
-        ->delete("/{$this->team->slug}/servers/{$this->server->id}/sites/{$this->site->id}/domains/{$otherDomain->ulid}")
+        ->delete("/{$this->team->slug}/servers/{$this->server->id}/apps/{$this->site->id}/domains/{$otherDomain->ulid}")
         ->assertNotFound();
 
     expect($otherDomain->fresh())->not->toBeNull();

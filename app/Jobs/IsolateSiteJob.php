@@ -44,7 +44,7 @@ class IsolateSiteJob implements ShouldQueue
         if ($site?->status === SiteStatus::Isolating) {
             $site->update([
                 'status' => $this->previousStatus,
-                'error_message' => 'Isolating this site stopped before it finished. Check the site, then try again.',
+                'error_message' => 'Isolating this app stopped before it finished. Check the app, then try again.',
             ]);
         }
     }

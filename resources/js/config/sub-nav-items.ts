@@ -26,9 +26,9 @@ export function getServerSubNavItems(
             keywords: ['status', 'metrics', 'cpu', 'memory', 'disk'],
         },
         {
-            title: 'Sites',
-            href: `${base}/sites`,
-            keywords: ['websites', 'apps', 'new site'],
+            title: 'Apps',
+            href: `${base}/apps`,
+            keywords: ['sites', 'websites', 'new app'],
         },
         {
             title: 'Databases',
@@ -77,7 +77,7 @@ export function getServerSubNavItems(
     const hidden = new Set<string>();
 
     if (!server.supports_sites) {
-        hidden.add('Sites');
+        hidden.add('Apps');
     }
 
     if (server.database_type === null) {
@@ -100,7 +100,7 @@ export function getSiteSubNavItems(
     serverId: number | string,
     siteId: number | string,
 ): SubNavItem[] {
-    const base = `/${teamSlug}/servers/${serverId}/sites/${siteId}`;
+    const base = `/${teamSlug}/servers/${serverId}/apps/${siteId}`;
     return [
         {
             title: 'Overview',
