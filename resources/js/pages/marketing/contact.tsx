@@ -15,7 +15,7 @@ const channels = [
     {
         title: 'Support',
         description:
-            'Stuck on a server or a deploy? Include your team name and the site involved.',
+            'Stuck on a server or a deploy? Include your team name and the app involved.',
         subject: 'Support request',
     },
     {

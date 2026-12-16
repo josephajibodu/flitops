@@ -37,7 +37,7 @@ const comparisonRows: {
 }[] = [
     { label: 'Servers', values: ['1', 'Unlimited', 'Unlimited'] },
     {
-        label: 'Sites and deployments',
+        label: 'Apps and deployments',
         values: ['Unlimited', 'Unlimited', 'Unlimited'],
     },
     { label: 'Team members', values: ['1', '1', 'Unlimited'] },
@@ -72,7 +72,7 @@ const billingFaqs = (currency: Currency): FaqItem[] => [
     },
     {
         question: 'What happens if I cancel?',
-        answer: 'Your servers and sites keep running on your cloud account exactly as they are. You only lose access to the flitops dashboard and automation.',
+        answer: 'Your servers and apps keep running on your cloud account exactly as they are. You only lose access to the flitops dashboard and automation.',
     },
 ];
 

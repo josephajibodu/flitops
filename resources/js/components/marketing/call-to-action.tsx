@@ -25,7 +25,7 @@ export default function CallToAction() {
                         </span>
                     </h2>
                     <p className="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-white/80">
-                        Connect a cloud account and ship your first site in the
+                        Connect a cloud account and ship your first app in the
                         next ten minutes. No card required.
                     </p>
                     <div className="mt-10 flex flex-col gap-3 sm:flex-row">

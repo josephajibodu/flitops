@@ -84,7 +84,7 @@ const capabilities: {
     {
         title: 'Know before your users do',
         description:
-            'Live server metrics, uptime checks on every site, and alerts when a certificate needs attention.',
+            'Live server metrics, uptime checks on every app, and alerts when a certificate needs attention.',
         visual: <MetricsVisual />,
         tone: 'green',
     },
@@ -180,7 +180,7 @@ const frameworks = [
 ];
 
 const securityPoints = [
-    'Each site can run as its own isolated Linux user',
+    'Each app can run as its own isolated Linux user',
     'Credentials and environment files encrypted at rest',
     'Secrets kept off the command line and out of process lists',
     'Server host keys pinned and verified on every connection',
